@@ -1,0 +1,48 @@
+// Catálogo de textos de los motivos de revisión. Centralizarlos evita diferencias de redacción
+// entre reglas (la deduplicación de la regla 13.4.10 compara textos idénticos).
+
+export const MOTIVOS = {
+  confianzaBaja: 'Tipo de formulario dudoso, confirmar el código de novedad',
+  confianzaMedia: 'Tipo de formulario con dudas leves, confirmar',
+  lecturaDudosa: (texto) => `Lectura dudosa: ${texto}`,
+  inconsistenciaIa: (texto) => `Inconsistencia en el formulario: ${texto}`,
+
+  falta: (campo) => `Falta ${campo}`,
+  faltaLegajo: 'Falta el legajo',
+  faltaIdentificar: (rol) => `Falta identificar a ${rol}`,
+
+  discrepanciaCodigo: (codigosIa, nombreEscrito, tipo, codigosReglas) =>
+    `La IA dedujo el código ${codigosIa} ("${nombreEscrito ?? ''}") pero el formulario se leyó como ${tipo} (código ${codigosReglas}); confirmar`,
+
+  hastaDeducidaDeReintegro: (reintegro) => `FechaHasta deducida de la fecha de reintegro (${reintegro}), confirmar`,
+  cantidadCalculada: (n) => `El formulario no indica la cantidad de días; se calcularon ${n} días corridos`,
+
+  retiroIngresoIndeterminado: (opcion) =>
+    `No se puede determinar con certeza si es retiro (26) o ingreso (42): casillero ${opcion}`,
+  fechaEncabezadoAusente: 'Fecha del encabezado ausente; se usó la fecha del formulario',
+  completarHoraHasta: 'Completar HORAHASTA a mano (depende del horario de la persona)',
+
+  licenciaNoIdentificada: 'Tipo de licencia especial no identificado, confirmar',
+
+  // Controles de coherencia (regla 13.4.13)
+  c1: (x, y) => `El formulario dice ${x} días pero el período son ${y} días corridos`,
+  c2: 'FechaHasta anterior a FechaDesde',
+  c5: (f28, f) => `La devolución (${f28}) es anterior al retiro/ingreso (${f}), confirmar`,
+  c6: (b, a) => `El franco (${b}) no es posterior al día trabajado (${a}), confirmar`,
+  c7: (d) => `La devolución del cambio de turno es el mismo día que el cambio (${d}), confirmar`,
+  c8: 'Solicitante y aceptante tienen el mismo legajo o nombre',
+  c9: (n) => `Período de ${n} días, inusualmente largo, confirmar`,
+  c10: (n) => `El período comenzó hace más de ${n} días, confirmar`,
+
+  // Procesamiento genérico y páginas fallidas (13.10)
+  sinNombreNovedad: 'Código deducido sin un nombre de novedad escrito en el formulario, confirmar',
+  variosCodigos: (lista, nombreEscrito) =>
+    `La IA dedujo varios códigos (${lista}) para "${nombreEscrito ?? ''}"; confirmar cómo se cargan`,
+  novedadSinCodigo: (nombreEscrito) =>
+    `Novedad "${nombreEscrito}" sin código en la tabla; determinar el código y completar a mano`,
+  formularioNoReconocido: 'Formulario no reconocido; determinar el código de novedad y completar a mano',
+  paginaConError: (codigo) => `No se pudo procesar la página con IA (${codigo}); cargar a mano`,
+  modeloNoDisponible: 'El modelo de IA configurado no está disponible; revisar GEMINI_MODEL',
+  formularioSinCompletar: 'Formulario sin completar',
+  grupoCambioTurno: 'Otra fila del mismo cambio de turno requiere revisión; se revisan las 4 juntas',
+};

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carga de novedades de personal</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="contenedor">
+    <header class="encabezado">
+      <h1>Carga de novedades de personal</h1>
+      <p class="bajada">Subí el PDF escaneado con los formularios. Vas a recibir un Excel con las hojas Carga y Revisar.</p>
+    </header>
+
+    <div id="avisoPrueba" class="alerta alerta-advertencia" hidden>
+      <strong>Modo de prueba: no subir formularios reales.</strong>
+      La IA gratuita de Google puede usar el contenido enviado para mejorar sus productos. Usá solo formularios ficticios.
+    </div>
+
+    <form id="formulario" class="tarjeta" novalidate>
+      <div id="grupoCodigo" class="campo" hidden>
+        <label for="codigoAcceso">Código de acceso</label>
+        <input id="codigoAcceso" type="password" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div id="zonaArchivo" class="zona-archivo" tabindex="0" role="button" aria-describedby="detalleArchivo">
+        <input id="archivo" type="file" accept="application/pdf,.pdf" hidden>
+        <p class="zona-titulo">Arrastrá el PDF acá o hacé clic para elegirlo</p>
+        <p id="detalleArchivo" class="zona-detalle">Ningún archivo seleccionado</p>
+      </div>
+
+      <button id="botonProcesar" type="submit" class="boton-principal" disabled>Procesar PDF</button>
+    </form>
+
+    <div id="errores" class="alerta alerta-error" role="alert" hidden></div>
+
+    <section id="zonaProgreso" class="tarjeta" hidden>
+      <progress id="barraProgreso" value="0" max="1"></progress>
+      <p id="textoProgreso" class="texto-progreso" aria-live="polite">Preparando…</p>
+    </section>
+
+    <section id="zonaResultado" hidden>
+      <div class="resumen">
+        <div class="dato"><span class="dato-valor" id="resPaginas">0</span><span class="dato-titulo">Páginas del PDF</span></div>
+        <div class="dato"><span class="dato-valor" id="resBlanco">0</span><span class="dato-titulo">Páginas en blanco</span></div>
+        <div class="dato"><span class="dato-valor" id="resFormularios">0</span><span class="dato-titulo">Formularios leídos</span></div>
+        <div class="dato dato-ok"><span class="dato-valor" id="resCarga">0</span><span class="dato-titulo">Filas en "Carga"</span></div>
+        <div class="dato dato-revisar"><span class="dato-valor" id="resRevisar">0</span><span class="dato-titulo">Filas en "Revisar"</span></div>
+      </div>
+      <p id="resUnificadas" class="texto-suave" hidden></p>
+
+      <div class="alerta alerta-info">
+        Antes de subir el archivo al sistema: corregí las filas de la pestaña 'Revisar - no subir', pasalas a 'Novedades a cargar' y eliminá la pestaña de revisión. El sistema solo acepta una hoja.
+      </div>
+
+      <div class="tarjeta">
+        <div class="tarjeta-encabezado">
+          <h2>Filas a revisar</h2>
+          <button id="botonDescargar" type="button" class="boton-secundario">Descargar Excel nuevamente</button>
+        </div>
+        <p id="sinRevisar" class="texto-suave" hidden>No hay filas para revisar.</p>
+        <div class="tabla-contenedor">
+          <table id="tablaRevisar">
+            <thead>
+              <tr><th>Página</th><th>Legajo</th><th>Concepto</th><th>Motivo</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

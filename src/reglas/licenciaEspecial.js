@@ -1,0 +1,66 @@
+// Licencia especial → siempre código 41 (sección 13.7).
+import { compararFechas, diasInclusivos, formatear, restarUnDia } from '../util/fechas.js';
+import { MOTIVOS } from './motivos.js';
+import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFechaPosterior, leerPeriodo, personaPorRol, separarInconsistencias } from './comunes.js';
+import { controlesPeriodo } from './coherencia.js';
+
+export const TIPOS_LICENCIA_LEGIBLES = {
+  matrimonio: 'matrimonio',
+  pre_matrimoniales: 'pre-matrimoniales',
+  nacimiento_adopcion: 'nacimiento de hijos/adopción',
+  casamiento_hijos: 'casamiento de hijos',
+  dador_sangre: 'dador de sangre',
+  mudanza: 'mudanza',
+  comparecencia_reparticiones_oficiales: 'comparecencia ante reparticiones oficiales',
+  examen: 'examen',
+  extraordinaria_sin_goce: 'extraordinaria sin goce de haberes',
+  maternidad: 'maternidad',
+  estado_excedencia: 'estado de excedencia',
+};
+
+export function reglaLicenciaEspecial({ datos, pagina, hoy }) {
+  const l = datos.licenciaEspecial || {};
+  const fila = crearFila({ pagina, hoy });
+  fila.concepto = 41;
+  asignarPersona(fila, personaPorRol(datos, 'titular'));
+
+  const { desde, hasta, avisos } = leerPeriodo(l.fechaDesde, l.fechaHasta, hoy);
+  agregarMotivos(fila, avisos);
+  const reintegroLeido = leerFechaPosterior(l.fechaReintegro, hasta || desde, hoy);
+  agregarMotivos(fila, reintegroLeido.avisos);
+  const reintegro = reintegroLeido.fecha;
+
+  fila.fechaDesde = desde;
+  if (hasta) {
+    fila.fechaHasta = hasta;
+  } else if (reintegro) {
+    fila.fechaHasta = restarUnDia(reintegro);
+    agregarMotivos(fila, MOTIVOS.hastaDeducidaDeReintegro(formatear(reintegro)));
+  }
+
+  if (fila.fechaDesde && fila.fechaHasta && compararFechas(fila.fechaHasta, fila.fechaDesde) >= 0) {
+    fila.cantidad = diasInclusivos(fila.fechaDesde, fila.fechaHasta);
+  }
+
+  const tipoLegible = TIPOS_LICENCIA_LEGIBLES[l.tipoLicencia];
+  if (tipoLegible) {
+    fila.observaciones = `Licencia especial: ${tipoLegible}`;
+  } else {
+    fila.observaciones = l.motivoTexto ? `Licencia especial: ${l.motivoTexto}` : 'Licencia especial';
+    agregarMotivos(fila, MOTIVOS.licenciaNoIdentificada);
+  }
+
+  const cantidadEscrita = Number.isInteger(l.cantidadDiasNumero) ? l.cantidadDiasNumero : null;
+  const motivosFormulario = [
+    ...controlesPeriodo({ desde: fila.fechaDesde, hasta: fila.fechaHasta, cantidadEscrita, hoy }),
+  ];
+
+  // Sin control de reintegro (pedido de RR.HH.): se descartan los avisos de la IA sobre el reintegro.
+  const { datos: datosFormulario } = separarInconsistencias(datos, /reintegr/i);
+
+  return finalizarFormulario([fila], datosFormulario, {
+    motivosFormulario,
+    esperados: [41],
+    tipoLegible: 'licencia especial',
+  });
+}
