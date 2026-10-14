@@ -358,17 +358,22 @@ Decisiones que el manual v2 dejaba abiertas, o desvíos acordados respecto de é
 | 30 | **El franco compensatorio genera hasta 2 filas**: código 38 (día del franco) y/o 28 (día trabajado / devolución de horas), según qué fecha traiga el formulario. Supera la sección 20 del manual v2, donde el franco era una sola fila 38 con el día trabajado en FechaValidarFichadas. | Formulario nuevo del sanatorio con dos fechas (franco y tareas adicionales). |
 | 31 | En el franco, **FechaValidarFichadas va en la fila 28** y solo si el día trabajado es hoy o pasado; si es futuro ("a realizar"), la fila 28 va a Revisar para completar a mano una fecha ya trabajada. La fila 38 no lleva FechaValidarFichadas. | Las fichadas solo se pueden validar sobre un día ya trabajado. |
 | 32 | **C6 relajado**: el franco puede ser anterior al día trabajado (se toma antes y se trabaja de más después). C6 solo marca a Revisar si el franco y el día trabajado son el mismo día. | Paralelo a la decisión 29 del cambio de turno. |
+| 33 | **El retiro/ingreso genera una fila 28 por cada renglón de devolución** (el formulario nuevo trae hasta 4). Antes se leía un único compromiso de devolución. | Formulario nuevo del sanatorio con 4 renglones. |
+| 34 | **Se verifica que las horas cierren (C12)**: el tiempo adeudado (horario laboral contra la hora del retiro o ingreso) tiene que coincidir **exactamente** con la suma de los renglones. Si no coinciden, van a Revisar **solo las filas 28**; la 26/42 puede ir a Carga. El horario laboral se usa solo para este cálculo y **no se escribe en el Excel**. | Pedido de RR.HH.: detectar que los números cierren, sin agregar columnas. |
+| 35 | En este formulario **la fila 28 ya no va siempre a Revisar**: como cada renglón trae sus dos horas, se cargan HORADESDE y HORAHASTA y la fila puede ir a Carga. Si falta la hora de fin (formulario viejo), sigue el aviso de completar HORAHASTA a mano. | Igual que la decisión 30 del franco. |
 
 ---
 
 ## 13. Autoverificación de los criterios de aceptación
 
-Verificado con un script de prueba fuera del repositorio, con los datos simulados de la sección 20 del manual y fecha fija 01/10/2026. Pasaron 75 de 75 controles. En el ejemplo de la sección 20 el franco ahora da 2 filas (38 el 19/09 + 28 el 15/09), así que la hoja Carga tiene 7 filas en vez de 6.
+Verificado con un script de prueba fuera del repositorio, con los datos simulados de la sección 20 del manual y fecha fija 01/10/2026. Pasaron 84 de 84 controles. En el ejemplo de la sección 20 el franco ahora da 2 filas (38 el 19/09 + 28 el 15/09), así que la hoja Carga tiene 7 filas en vez de 6.
 
 | Criterio | Dónde se cumple |
 |---|---|
 | Carga: 7 filas exactas (franco 38+28, licencia y las 4 del cambio de turno) | `reglas/francoCompensatorio.js`, `reglas/licenciaEspecial.js`, `reglas/cambioTurno.js` → `reglas/index.js` `aplicarReglas` |
 | Revisar: 26 con **solo** "Legajo escrito "18.34": se interpretó 1834, confirmar" | `util/legajo.js` `normalizarLegajo` + `reglas/comunes.js` `asignarPersona` |
+| Retiro/ingreso: una fila 28 por renglón de devolución, con HORADESDE y HORAHASTA del formulario | `reglas/retiroIngreso.js` |
+| C12: el tiempo adeudado (horario laboral vs. hora del retiro/ingreso) coincide con la suma de los renglones; si no, solo las 28 a Revisar | `coherencia.js` `controlHorasDevolucion` + `util/horas.js` `duracionMinutos` |
 | Revisar: 28 con HORADESDE 20:11, HORAHASTA vacía y motivos en orden (legajo; HORAHASTA; C5) | `reglas/retiroIngreso.js` + `reglas/coherencia.js` `controlDevolucionHoras` |
 | Revisar: vacaciones con Cantidad 28 y "El formulario dice 28 días pero el período son 21 días corridos" | `reglas/vacaciones.js` + `coherencia.js` `controlesPeriodo` (C1) |
 | AnioNovedad = 2026 y mesNovedad = 10 desde "hoy" | `util/fechas.js` `hoyNegocio` → `comunes.js` `crearFila` |

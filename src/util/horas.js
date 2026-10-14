@@ -28,3 +28,26 @@ export function horaAFraccion(hora) {
   const [hh, mm] = hora.split(':').map(Number);
   return (hh * 60 + mm) / 1440;
 }
+
+// "HH:MM" → minutos desde medianoche.
+export function minutosDeHora(hora) {
+  const [hh, mm] = hora.split(':').map(Number);
+  return hh * 60 + mm;
+}
+
+// Minutos entre dos horas "HH:MM". Si el fin es menor o igual que el inicio, se asume
+// que el rango cruza la medianoche (turno noche) y se suman 24 horas. Horas iguales → 0.
+export function duracionMinutos(desde, hasta) {
+  const inicio = minutosDeHora(desde);
+  const fin = minutosDeHora(hasta);
+  return fin === inicio ? 0 : fin > inicio ? fin - inicio : fin + 1440 - inicio;
+}
+
+// Minutos → texto legible para los motivos ("2 h 30 min", "45 min", "3 h").
+export function formatearDuracion(minutos) {
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  if (horas === 0) return `${resto} min`;
+  if (resto === 0) return `${horas} h`;
+  return `${horas} h ${resto} min`;
+}

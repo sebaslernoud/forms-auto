@@ -51,20 +51,24 @@ export const ESQUEMA_EXTRACCION = {
         opcionMarcada: { type: 'string', enum: ['retirarme', 'ingresar', 'ambas', 'ninguna', 'dudosa'] },
         fecha: textoONulo,
         hora: textoONulo,
+        horarioLaboralDesde: textoONulo,
+        horarioLaboralHasta: textoONulo,
         motivo: textoONulo,
-        compromisoDevolucion: {
-          type: 'object',
-          additionalProperties: false,
-          properties: {
-            existe: { type: 'boolean' },
-            fecha: textoONulo,
-            hora: textoONulo,
-            textoLiteral: textoONulo,
+        devoluciones: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              fecha: textoONulo,
+              horaDesde: textoONulo,
+              horaHasta: textoONulo,
+            },
+            required: ['fecha', 'horaDesde', 'horaHasta'],
           },
-          required: ['existe', 'fecha', 'hora', 'textoLiteral'],
         },
       },
-      required: ['opcionMarcada', 'fecha', 'hora', 'motivo', 'compromisoDevolucion'],
+      required: ['opcionMarcada', 'fecha', 'hora', 'horarioLaboralDesde', 'horarioLaboralHasta', 'motivo', 'devoluciones'],
     },
     licenciaEspecial: {
       type: ['object', 'null'],

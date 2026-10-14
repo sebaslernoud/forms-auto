@@ -33,6 +33,9 @@ export const MOTIVOS = {
   c8: 'Solicitante y aceptante tienen el mismo legajo o nombre',
   c9: (n) => `Período de ${n} días, inusualmente largo, confirmar`,
   c10: (n) => `El período comenzó hace más de ${n} días, confirmar`,
+  c12: (adeudado, devuelto) => `Las horas no cierran: adeuda ${adeudado} y devuelve ${devuelto}, confirmar`,
+  noSePudoVerificarHoras: 'No se pudo verificar que las horas de devolución cierren (falta el horario laboral o alguna hora), confirmar',
+  horaFueraDeHorario: 'La hora del retiro/ingreso queda fuera del horario laboral declarado, confirmar',
 
   // Procesamiento genérico y páginas fallidas (13.10)
   sinNombreNovedad: 'Código deducido sin un nombre de novedad escrito en el formulario, confirmar',

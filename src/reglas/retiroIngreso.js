@@ -1,7 +1,10 @@
-// Retiro o ingreso fuera de horario → 26 o 42, y 28 si hay compromiso de devolución (sección 13.6).
+// Retiro o ingreso fuera de horario → 26 o 42, más una fila 28 por cada renglón de devolución.
+// El formulario nuevo trae el horario laboral y hasta 4 renglones con sus dos horas, así que
+// el código verifica que el tiempo adeudado coincida con la suma de lo que se devuelve (C12).
+// El horario laboral se usa solo para ese cálculo: no se escribe en el Excel.
 import { MOTIVOS } from './motivos.js';
 import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFecha, leerFechaPosterior, leerHora, personaPorRol, separarInconsistencias, unirPartes } from './comunes.js';
-import { controlDevolucionHoras, controlesPeriodo } from './coherencia.js';
+import { controlDevolucionHoras, controlHorasDevolucion, controlesPeriodo } from './coherencia.js';
 
 function elegirCodigo(opcion, codigosDeducidos) {
   if (opcion === 'retirarme') return { codigo: 26, motivo: null };
@@ -13,7 +16,6 @@ function elegirCodigo(opcion, codigosDeducidos) {
 
 export function reglaRetiroIngreso({ datos, pagina, hoy }) {
   const r = datos.retiroIngreso || {};
-  const compromiso = r.compromisoDevolucion || { existe: false };
   const persona = personaPorRol(datos, 'titular');
   const motivosFormulario = [];
 
@@ -47,32 +49,57 @@ export function reglaRetiroIngreso({ datos, pagina, hoy }) {
   const filas = [principal];
   const esperados = [codigo];
 
-  // Inconsistencias y dudas de la IA sobre la devolución: van solo a la fila 28 (si existe), no a la 26/42.
+  // Una fila 28 por cada renglón de devolución completado.
+  const renglones = (r.devoluciones || []).filter((d) => d && (d.fecha || d.horaDesde || d.horaHasta));
+  const filasDevolucion = [];
+  const normalizadas = [];
+
+  for (const [indice, renglon] of renglones.entries()) {
+    const fila = crearFila({ pagina, orden: indice + 1, hoy });
+    fila.concepto = 28;
+    fila.cantidad = 1;
+    asignarPersona(fila, persona);
+
+    const fechaDevolucion = leerFechaPosterior(renglon.fecha, principal.fechaDesde, hoy);
+    agregarMotivos(fila, fechaDevolucion.avisos);
+    fila.fechaDesde = fechaDevolucion.fecha;
+    fila.fechaHasta = fechaDevolucion.fecha;
+
+    const desde = leerHora(renglon.horaDesde);
+    const hasta = leerHora(renglon.horaHasta);
+    agregarMotivos(fila, [...desde.avisos, ...hasta.avisos]);
+    fila.horaDesde = desde.hora;
+    fila.horaHasta = hasta.hora;
+    // Formulario viejo: sin hora de fin, HORAHASTA se completa a mano.
+    if (hasta.hora === null) agregarMotivos(fila, MOTIVOS.completarHoraHasta);
+
+    fila.observaciones = 'Devolución de horas';
+    agregarMotivos(fila, controlDevolucionHoras({ fecha: principal.fechaDesde, fechaDevolucion: fila.fechaDesde }));
+
+    filasDevolucion.push(fila);
+    normalizadas.push({ horaDesde: desde.hora, horaHasta: hasta.hora });
+  }
+
   let datosFormulario = datos;
-
-  // Fila 28 (Devolución de horas)
-  if (compromiso.existe) {
+  if (filasDevolucion.length > 0) {
     esperados.push(28);
-    const devolucion = crearFila({ pagina, orden: 1, hoy });
-    devolucion.concepto = 28;
-    asignarPersona(devolucion, persona);
-    const fechaDevolucion = leerFechaPosterior(compromiso.fecha, principal.fechaDesde, hoy);
-    agregarMotivos(devolucion, fechaDevolucion.avisos);
-    devolucion.fechaDesde = fechaDevolucion.fecha;
-    devolucion.fechaHasta = fechaDevolucion.fecha;
-    devolucion.cantidad = 1;
-    const horaDevolucion = leerHora(compromiso.hora);
-    agregarMotivos(devolucion, horaDevolucion.avisos);
-    devolucion.horaDesde = horaDevolucion.hora;
-    devolucion.observaciones = 'Devolución de horas';
-    agregarMotivos(devolucion, MOTIVOS.completarHoraHasta);
-    // C5 solo en la fila 28, como en el instructivo original de RR.HH.
-    agregarMotivos(devolucion, controlDevolucionHoras({ fecha: principal.fechaDesde, fechaDevolucion: devolucion.fechaDesde }));
-    filas.push(devolucion);
+    filas.push(...filasDevolucion);
 
+    // C12: el tiempo adeudado tiene que coincidir con lo que se devuelve.
+    const laboral = { desde: leerHora(r.horarioLaboralDesde), hasta: leerHora(r.horarioLaboralHasta) };
+    const { motivosPrincipal, motivosDevoluciones } = controlHorasDevolucion({
+      codigo,
+      hora: hora.hora,
+      laboralDesde: laboral.desde.hora,
+      laboralHasta: laboral.hasta.hora,
+      devoluciones: normalizadas,
+    });
+    agregarMotivos(principal, motivosPrincipal);
+
+    // Las inconsistencias y dudas de la IA sobre la devolución van solo a las filas 28.
     const { datos: resto, separadas } = separarInconsistencias(datos, /devoluci/i, { incluirDudas: true });
     datosFormulario = resto;
-    agregarMotivos(devolucion, separadas);
+    for (const fila of filasDevolucion) agregarMotivos(fila, [...motivosDevoluciones, ...separadas]);
   }
 
   // C11 (fechas fuera de rango) llega por los avisos de parsearFecha; no hay período largo que controlar.
