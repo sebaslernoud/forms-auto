@@ -28,7 +28,7 @@ export const MOTIVOS = {
   c1: (x, y) => `El formulario dice ${x} días pero el período son ${y} días corridos`,
   c2: 'FechaHasta anterior a FechaDesde',
   c5: (f28, f) => `La devolución (${f28}) es anterior al retiro/ingreso (${f}), confirmar`,
-  c6: (b, a) => `El franco (${b}) no es posterior al día trabajado (${a}), confirmar`,
+  c6: (x) => `El franco y el día trabajado son el mismo día (${x}), confirmar`,
   c7: (d) => `La devolución del cambio de turno es el mismo día que el cambio (${d}), confirmar`,
   c8: 'Solicitante y aceptante tienen el mismo legajo o nombre',
   c9: (n) => `Período de ${n} días, inusualmente largo, confirmar`,
@@ -45,4 +45,9 @@ export const MOTIVOS = {
   modeloNoDisponible: 'El modelo de IA configurado no está disponible; revisar GEMINI_MODEL',
   formularioSinCompletar: 'Formulario sin completar',
   grupoCambioTurno: 'Otra fila del mismo cambio de turno requiere revisión; se revisan las 4 juntas',
+
+  // Franco compensatorio (13.8)
+  completarFichadaFranco: 'El día trabajado es futuro; completar a mano una fecha ya trabajada para validar las fichadas',
+  francoSinFechas: 'Formulario de franco sin fecha del franco ni día trabajado; completar a mano',
+  faltaHoraHasta: 'Falta HORAHASTA',
 };

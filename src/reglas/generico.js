@@ -36,6 +36,8 @@ function filaGenerica({ datos, pagina, hoy, codigo, orden }) {
   const validar = leerFecha(g.fechaValidarFichadas, hoy);
   agregarMotivos(fila, validar.avisos);
   fila.fechaValidarFichadas = validar.fecha;
+  // El 38 exige FechaValidarFichadas (verificarObligatorios ya no lo hace de forma global).
+  if (codigo === 38 && fila.fechaValidarFichadas === null) agregarMotivos(fila, MOTIVOS.falta('FechaValidarFichadas'));
 
   if (codigo === 28) {
     const horaDesde = leerHora(g.horaDesde);

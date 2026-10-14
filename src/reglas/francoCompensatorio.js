@@ -1,38 +1,94 @@
-// Franco compensatorio → código 38 (sección 13.8).
-import { formatear } from '../util/fechas.js';
-import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFecha, leerFechaPosterior, leerHora, personaPorRol, unirPartes } from './comunes.js';
+// Franco compensatorio → código 38 (día del franco) y/o 28 (día trabajado / devolución de horas).
+// El formulario nuevo trae dos fechas con sus horas. Según cuál esté completa, genera 1 o 2 filas:
+//   - fechaFranco + fechaTrabajada  → 38 + 28
+//   - solo fechaFranco              → solo 38
+//   - solo fechaTrabajada           → solo 28
+// La casilla "a determinarse" (francoADeterminar) se transcribe pero no cambia el ruteo.
+import { compararFechas, formatear } from '../util/fechas.js';
+import { MOTIVOS } from './motivos.js';
+import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFecha, leerHora, personaPorRol, unirPartes } from './comunes.js';
 import { controlFranco, controlesPeriodo } from './coherencia.js';
 
 export function reglaFrancoCompensatorio({ datos, pagina, hoy }) {
   const f = datos.francoCompensatorio || {};
-  const fila = crearFila({ pagina, hoy });
-  fila.concepto = 38;
-  fila.cantidad = 1;
-  asignarPersona(fila, personaPorRol(datos, 'titular'));
+  const persona = personaPorRol(datos, 'titular');
+  const motivosFormulario = [];
 
+  const franco = leerFecha(f.fechaFranco, hoy);
   const trabajada = leerFecha(f.fechaTrabajada, hoy);
-  const franco = leerFechaPosterior(f.fechaFranco, trabajada.fecha, hoy);
-  agregarMotivos(fila, [...trabajada.avisos, ...franco.avisos]);
-  fila.fechaDesde = franco.fecha;
-  fila.fechaHasta = franco.fecha;
-  fila.fechaValidarFichadas = trabajada.fecha;
 
-  const h1 = leerHora(f.horaDesdeTrabajo);
-  const h2 = leerHora(f.horaHastaTrabajo);
-  agregarMotivos(fila, [...h1.avisos, ...h2.avisos]);
+  // Sin ninguna de las dos fechas: una fila a Revisar.
+  if (!franco.fecha && !trabajada.fecha) {
+    const fila = crearFila({ pagina, hoy });
+    fila.concepto = 38;
+    fila.cantidad = 1;
+    asignarPersona(fila, persona);
+    agregarMotivos(fila, [...franco.avisos, ...trabajada.avisos, MOTIVOS.francoSinFechas]);
+    fila.observaciones = unirPartes(['Franco compensatorio.', f.motivo]);
+    return finalizarFormulario([fila], datos, { esperados: [38], tipoLegible: 'franco compensatorio' });
+  }
 
-  const rango = h1.hora || h2.hora ? `${h1.hora ?? '?'}-${h2.hora ?? '?'}` : null;
-  const trabajo = unirPartes(['Franco por trabajo', trabajada.fecha ? `el ${formatear(trabajada.fecha)}` : null, rango]);
-  fila.observaciones = unirPartes([`${trabajo}.`, f.motivo]);
+  const filas = [];
+  const esperados = [];
+  let orden = 0;
 
-  const motivosFormulario = [
-    ...controlFranco({ fechaTrabajada: trabajada.fecha, fechaFranco: franco.fecha }),
-    ...controlesPeriodo({ desde: fila.fechaDesde, hasta: fila.fechaHasta, hoy, largo: false }),
-  ];
+  // Fila 38: día del franco.
+  if (franco.fecha) {
+    esperados.push(38);
+    const fila = crearFila({ pagina, orden: orden++, hoy });
+    fila.concepto = 38;
+    fila.cantidad = 1;
+    asignarPersona(fila, persona);
+    agregarMotivos(fila, franco.avisos);
+    fila.fechaDesde = franco.fecha;
+    fila.fechaHasta = franco.fecha;
 
-  return finalizarFormulario([fila], datos, {
+    const hd = leerHora(f.horaDesdeFranco);
+    const hh = leerHora(f.horaHastaFranco);
+    agregarMotivos(fila, [...hd.avisos, ...hh.avisos]);
+    const rango = hd.hora || hh.hora ? `${hd.hora ?? '?'}-${hh.hora ?? '?'} hs` : null;
+    fila.observaciones = unirPartes([unirPartes(['Franco compensatorio', rango]) + '.', f.motivo]);
+    filas.push(fila);
+  }
+
+  // Fila 28: día trabajado / devolución de horas.
+  if (trabajada.fecha) {
+    esperados.push(28);
+    const fila = crearFila({ pagina, orden: orden++, hoy });
+    fila.concepto = 28;
+    fila.cantidad = 1;
+    asignarPersona(fila, persona);
+    agregarMotivos(fila, trabajada.avisos);
+    fila.fechaDesde = trabajada.fecha;
+    fila.fechaHasta = trabajada.fecha;
+
+    const hd = leerHora(f.horaDesdeTrabajo);
+    const hh = leerHora(f.horaHastaTrabajo);
+    agregarMotivos(fila, [...hd.avisos, ...hh.avisos]);
+    fila.horaDesde = hd.hora;
+    fila.horaHasta = hh.hora;
+    if (hh.hora === null) agregarMotivos(fila, MOTIVOS.faltaHoraHasta);
+
+    // FechaValidarFichadas solo si el día trabajado ya pasó (hoy o antes).
+    if (compararFechas(trabajada.fecha, hoy) <= 0) {
+      fila.fechaValidarFichadas = trabajada.fecha;
+    } else {
+      agregarMotivos(fila, MOTIVOS.completarFichadaFranco);
+    }
+
+    fila.observaciones = unirPartes([`Devolución de horas por tareas adicionales el ${formatear(trabajada.fecha)}.`, f.motivo]);
+    filas.push(fila);
+  }
+
+  // C6 (mismo día) y período fuera de rango sobre cada fila.
+  motivosFormulario.push(...controlFranco({ fechaTrabajada: trabajada.fecha, fechaFranco: franco.fecha }));
+  for (const fila of filas) {
+    motivosFormulario.push(...controlesPeriodo({ desde: fila.fechaDesde, hasta: fila.fechaHasta, hoy, largo: false }));
+  }
+
+  return finalizarFormulario(filas, datos, {
     motivosFormulario,
-    esperados: [38],
+    esperados,
     tipoLegible: 'franco compensatorio',
   });
 }

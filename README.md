@@ -355,28 +355,34 @@ Decisiones que el manual v2 dejaba abiertas, o desvíos acordados respecto de é
 | 27 | **Unificación de cambios de turno entre páginas** (`reglas/unificarCambiosTurno.js`). Si varios formularios de la misma pareja (mismo solicitante y aceptante) tienen el mismo día, las filas con igual legajo, concepto y fecha se cargan una sola vez: 6 filas en lugar de 8, o 4 si también coinciden las devoluciones. Observaciones indica "(unificado con pág. N)". Si alguna fila unificada va a Revisar, van todas las filas de esos formularios. | Regla del instructivo original de RR.HH. (cambios de distintos bloques horarios el mismo día). |
 | 28 | El prompt suma un paso de verificación antes de responder, la advertencia de no poner el reintegro en fechaHasta, la de usar solo el casillero con X, y que se anote la duda si no está claro quién es solicitante y quién aceptante. | Puntos del instructivo original que el prompt v2 no cubría. |
 | 29 | **En un cambio de turno, la devolución puede ser anterior al cambio** (devolución por adelantado). C7 solo marca la devolución el mismo día que el cambio, y se descartan los avisos de la IA sobre una devolución anterior. | Confirmado por RR.HH.: es válido devolver el cambio antes de hacerlo. |
+| 30 | **El franco compensatorio genera hasta 2 filas**: código 38 (día del franco) y/o 28 (día trabajado / devolución de horas), según qué fecha traiga el formulario. Supera la sección 20 del manual v2, donde el franco era una sola fila 38 con el día trabajado en FechaValidarFichadas. | Formulario nuevo del sanatorio con dos fechas (franco y tareas adicionales). |
+| 31 | En el franco, **FechaValidarFichadas va en la fila 28** y solo si el día trabajado es hoy o pasado; si es futuro ("a realizar"), la fila 28 va a Revisar para completar a mano una fecha ya trabajada. La fila 38 no lleva FechaValidarFichadas. | Las fichadas solo se pueden validar sobre un día ya trabajado. |
+| 32 | **C6 relajado**: el franco puede ser anterior al día trabajado (se toma antes y se trabaja de más después). C6 solo marca a Revisar si el franco y el día trabajado son el mismo día. | Paralelo a la decisión 29 del cambio de turno. |
 
 ---
 
 ## 13. Autoverificación de los criterios de aceptación
 
-Verificado con un script de prueba fuera del repositorio, con los datos simulados de la sección 20 del manual y fecha fija 01/10/2026. Pasaron 66 de 66 controles.
+Verificado con un script de prueba fuera del repositorio, con los datos simulados de la sección 20 del manual y fecha fija 01/10/2026. Pasaron 75 de 75 controles. En el ejemplo de la sección 20 el franco ahora da 2 filas (38 el 19/09 + 28 el 15/09), así que la hoja Carga tiene 7 filas en vez de 6.
 
 | Criterio | Dónde se cumple |
 |---|---|
-| Carga: 6 filas exactas (franco, licencia y las 4 del cambio de turno) | `reglas/francoCompensatorio.js`, `reglas/licenciaEspecial.js`, `reglas/cambioTurno.js` → `reglas/index.js` `aplicarReglas` |
+| Carga: 7 filas exactas (franco 38+28, licencia y las 4 del cambio de turno) | `reglas/francoCompensatorio.js`, `reglas/licenciaEspecial.js`, `reglas/cambioTurno.js` → `reglas/index.js` `aplicarReglas` |
 | Revisar: 26 con **solo** "Legajo escrito "18.34": se interpretó 1834, confirmar" | `util/legajo.js` `normalizarLegajo` + `reglas/comunes.js` `asignarPersona` |
 | Revisar: 28 con HORADESDE 20:11, HORAHASTA vacía y motivos en orden (legajo; HORAHASTA; C5) | `reglas/retiroIngreso.js` + `reglas/coherencia.js` `controlDevolucionHoras` |
 | Revisar: vacaciones con Cantidad 28 y "El formulario dice 28 días pero el período son 21 días corridos" | `reglas/vacaciones.js` + `coherencia.js` `controlesPeriodo` (C1) |
 | AnioNovedad = 2026 y mesNovedad = 10 desde "hoy" | `util/fechas.js` `hoyNegocio` → `comunes.js` `crearFila` |
 | Fechas y horas numéricas con formato `dd/mm/aaaa` y `hh:mm` | `excel/generarExcel.js` `valorCelda` |
 | Sin columna `FechaNov28` | `excel/generarExcel.js` `COLUMNAS_CARGA` |
-| Doble control: franco con [41] → usa 38 y va a "Revisar" con el motivo de discrepancia | `comunes.js` `controlDobleCodigo` |
+| Franco: 38 (día del franco) y 28 (día trabajado, con sus horas y FechaValidarFichadas si es pasado) | `reglas/francoCompensatorio.js` |
+| Franco solo con una fecha → código único (solo 38 o solo 28) en Carga | `reglas/francoCompensatorio.js` |
+| Franco con día trabajado futuro → 28 a Revisar (completar fichada a mano) | `reglas/francoCompensatorio.js` |
+| Doble control: franco con [41] → va a "Revisar" con el motivo de discrepancia | `comunes.js` `controlDobleCodigo` |
 | Licencia con reintegro 29/09 → **Carga** (sin C3, por pedido de RR.HH.) | `reglas/licenciaEspecial.js` |
 | Inconsistencias o dudas de la IA sobre la devolución → solo fila 28 | `comunes.js` `separarInconsistencias` + `reglas/retiroIngreso.js` |
 | 2 cambios de turno de la misma pareja el mismo día → 6 filas (4 si coinciden las devoluciones) | `reglas/unificarCambiosTurno.js` |
 | C7: cambio de turno con devolución el mismo día → las 4 filas (una devolución anterior va a Carga) | `coherencia.js` `controlCambioTurno` + agrupación en `finalizarFormulario` |
-| C6: franco el mismo día trabajado | `coherencia.js` `controlFranco` |
+| C6: franco el mismo día que el trabajado → Revisar (franco anterior está permitido) | `coherencia.js` `controlFranco` |
 | Cualquier `inconsistencia` de la IA → "Revisar" | `comunes.js` `motivosDelFormulario` |
 | Formulario genérico claro → "Carga" | `reglas/generico.js` `reglaGenerica` |
 | Solo páginas en blanco → ambas hojas vacías y `formulariosLeidos: 0` | `reglas/index.js` `reglasDePagina` + prefiltro de `pdf/separarPaginas.js` |

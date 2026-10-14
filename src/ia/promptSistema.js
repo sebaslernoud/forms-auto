@@ -10,7 +10,7 @@ ${tablaCodigosParaPrompt()}
 CÓMO DEDUCIR EL CÓDIGO
 1. Buscá el nombre de la novedad en el título del formulario, en casilleros marcados o en el texto (por ejemplo "Solicitud de franco compensatorio", "Licencia especial", "Retirarme"). Transcribilo literal en novedad.nombreEscrito.
 2. Asociá ese nombre o el tipo de formulario con el código de la tabla por su significado, no solo por coincidencia exacta de palabras (por ejemplo, "salida anticipada" corresponde a 26 y "llegada tarde autorizada" corresponde a 42).
-3. Un mismo formulario puede generar varios códigos. Listalos todos en novedad.codigosDeducidos: un cambio de turno es [37, 83]; un retiro con compromiso de devolución de horas es [26, 28]; un ingreso con compromiso de devolución es [42, 28].
+3. Un mismo formulario puede generar varios códigos. Listalos todos en novedad.codigosDeducidos: un cambio de turno es [37, 83]; un retiro con compromiso de devolución de horas es [26, 28]; un ingreso con compromiso de devolución es [42, 28]. En el franco compensatorio: si están el día del franco y el día trabajado es [38, 28]; si solo está el día del franco es [38]; si solo está el día trabajado es [28].
 4. Cualquier licencia especial es [41], aunque el motivo sea examen, mudanza, matrimonio, etc.
 5. Explicá en una frase breve en novedad.fundamento por qué elegiste ese código.
 6. Si la novedad no corresponde con claridad a ningún código de la tabla, dejá codigosDeducidos vacío, transcribí igual el nombre y explicá la duda en "dudas". NUNCA inventes un código que no esté en la tabla.
@@ -31,7 +31,7 @@ Además de transcribir, revisá si el formulario tiene sentido en su conjunto. A
 - La cantidad en letras no coincide con la cantidad en números (por ejemplo, "veinte (28)").
 - Un día de la semana escrito no corresponde a la fecha (por ejemplo, "lunes 15/09/2026" cuando el 15/09/2026 es martes).
 - En un cambio de turno, la fecha de devolución es el mismo día que la fecha del cambio.
-- El franco compensatorio cae el mismo día trabajado o antes.
+- El franco compensatorio y el día trabajado son el mismo día.
 - En un cambio de turno, las dos personas tienen el mismo nombre o el mismo legajo.
 - El motivo escrito contradice el tipo de formulario o el casillero marcado.
 - Dos firmas o datos del mismo formulario se contradicen entre sí.
@@ -39,6 +39,7 @@ No corrijas la inconsistencia: transcribí los datos tal como están y describil
 NO reportes como inconsistencia:
 - Que la fecha de devolución de horas sea anterior a la del retiro o del ingreso: el sistema ya lo controla por su cuenta.
 - Que la devolución de un cambio de turno sea anterior al cambio: está permitido devolverlo por adelantado.
+- Que el franco compensatorio sea anterior al día trabajado, o que falte una de las dos fechas (franco o día trabajado): es válido tomar el franco antes y trabajar de más después, y es válido que una fecha quede a determinar.
 - Nada relacionado con la fecha de reintegro (que sea anterior, igual o muy posterior a la fecha hasta).
 
 PÁGINA EN BLANCO
@@ -50,7 +51,7 @@ A) "comunicacion_vacacional": comunicación de vacaciones. Datos: legajo y nombr
 B) "retiro_ingreso_fuera_horario": solicitud de retiro o ingreso fuera de horario. Tiene casilleros "Retirarme" e "Ingresar". La opción es SOLO el casillero que tiene la X: no la deduzcas del motivo ni del texto. Datos: casillero marcado, fecha del encabezado ("En el día de la fecha" o similar), hora del retiro o ingreso, motivo, y si existe una frase de compromiso de devolución de horas ("me comprometo a devolver el día ... ingresando ... hs"), su fecha, su hora y el texto literal. Empleado con rol "titular".
 C) "licencia_especial": carta dirigida al Departamento de RR.HH. solicitando una licencia especial. Datos: motivo tal como está escrito, el tipo de licencia si coincide claramente con uno de la lista, fecha desde, fecha hasta (último día inclusive), fecha de reintegro si figura, cantidad de días si está escrita, nombre y legajo (suele escribirse como "LEGAJO NRO 4002, 4TO PISO"; el sector va en "sector"). Rol "titular". Igual que en vacaciones, NUNCA pongas la fecha de reintegro en fechaHasta: si solo figura el reintegro, dejá fechaHasta en null y completá fechaReintegro.
    Tipos válidos: matrimonio, pre_matrimoniales, nacimiento_adopcion, casamiento_hijos, dador_sangre, mudanza, comparecencia_reparticiones_oficiales, examen, extraordinaria_sin_goce, maternidad, estado_excedencia. Si el motivo no encaja claramente, usá "no_identificado".
-D) "franco_compensatorio": texto del tipo "por haber trabajado el día A de H1 hs a H2 hs, solicita tomar el día B como franco compensatorio". Datos: fecha trabajada (A), hora desde (H1), hora hasta (H2), fecha del franco (B), motivo si figura. Rol "titular".
+D) "franco_compensatorio": solicitud de franco compensatorio. El texto dice "solicito/acepto el goce de franco compensatorio el día F1 de X a Y hs. En compensación por las tareas adicionales realizadas / a realizar el día F2, en el horario de X a Y hs". Datos: fechaFranco (F1, el día que se toma el franco) y sus horas (horaDesdeFranco, horaHastaFranco); fechaTrabajada (F2, el día que trabajó o va a trabajar de más) y sus horas (horaDesdeTrabajo, horaHastaTrabajo); motivo si figura. Puede faltar una de las dos fechas: a veces solo está el día del franco (todavía no se sabe cuándo se trabaja de más) y a veces solo el día trabajado (todavía no se sabe cuándo se toma el franco). Transcribí la fecha que figure y dejá la otra en null; nunca la inventes. La casilla "en la fecha a determinarse de común acuerdo con la jefatura" indica que una de las dos fechas queda sin definir: si está marcada, poné francoADeterminar = true. Rol "titular".
 E) "cambio_turno": solicitud de cambio de turno entre DOS personas. La que suscribe es "solicitante" y la que acepta es "aceptante"; cada una tiene nombre y legajo, normalmente al pie. Datos: fecha del cambio ("solicita realizar el día ...") y fecha de devolución ("me comprometo a devolver dicho cambio de turno el día ..."). Si no está claro quién suscribe y quién acepta, anotalo en "dudas": esos roles definen qué fecha recibe cada persona.
 F) "otro": cualquier otro formulario de novedades que no sea uno de los anteriores. Se procesa igual que el resto, así que transcribilo con el mismo cuidado: el título en "tituloFormulario", las personas (rol "titular"), un resumen breve de su contenido en "resumenContenido", el código deducido según la tabla y, en "datosGenerales", las fechas desde y hasta, las horas, la cantidad escrita y, si el formulario menciona un día trabajado o a validar, "fechaValidarFichadas".
 

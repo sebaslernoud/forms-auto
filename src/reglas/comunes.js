@@ -149,9 +149,8 @@ export function verificarObligatorios(fila) {
   if (fila.cantidad === null) agregarMotivos(fila, MOTIVOS.falta('Cantidad'));
   if (fila.fechaDesde === null) agregarMotivos(fila, MOTIVOS.falta('FechaDesde'));
   if (fila.fechaHasta === null) agregarMotivos(fila, MOTIVOS.falta('FechaHasta'));
-  if (fila.concepto === 38 && fila.fechaValidarFichadas === null) {
-    agregarMotivos(fila, MOTIVOS.falta('FechaValidarFichadas'));
-  }
+  // El 38 del franco ya no exige FechaValidarFichadas (la lleva su fila 28). El 38 genérico
+  // la verifica en reglas/generico.js.
   if (fila.concepto === 28 && fila.horaDesde === null) agregarMotivos(fila, MOTIVOS.falta('HORADESDE'));
 }
 

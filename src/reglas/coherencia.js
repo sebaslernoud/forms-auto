@@ -32,12 +32,11 @@ export function controlDevolucionHoras({ fecha, fechaDevolucion }) {
   return compararFechas(fechaDevolucion, fecha) < 0 ? [MOTIVOS.c5(formatear(fechaDevolucion), formatear(fecha))] : [];
 }
 
-// C6: franco igual o anterior al día trabajado.
+// C6: franco el mismo día que el día trabajado.
+// Un franco anterior al día trabajado está permitido (se puede tomar antes y trabajar de más después).
 export function controlFranco({ fechaTrabajada, fechaFranco }) {
   if (!fechaTrabajada || !fechaFranco) return [];
-  return compararFechas(fechaFranco, fechaTrabajada) <= 0
-    ? [MOTIVOS.c6(formatear(fechaFranco), formatear(fechaTrabajada))]
-    : [];
+  return compararFechas(fechaFranco, fechaTrabajada) === 0 ? [MOTIVOS.c6(formatear(fechaFranco))] : [];
 }
 
 // C7: devolución del cambio de turno el mismo día que el cambio.

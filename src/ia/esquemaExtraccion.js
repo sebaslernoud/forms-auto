@@ -90,13 +90,16 @@ export const ESQUEMA_EXTRACCION = {
       type: ['object', 'null'],
       additionalProperties: false,
       properties: {
+        fechaFranco: textoONulo,
+        horaDesdeFranco: textoONulo,
+        horaHastaFranco: textoONulo,
         fechaTrabajada: textoONulo,
         horaDesdeTrabajo: textoONulo,
         horaHastaTrabajo: textoONulo,
-        fechaFranco: textoONulo,
+        francoADeterminar: { type: 'boolean' },
         motivo: textoONulo,
       },
-      required: ['fechaTrabajada', 'horaDesdeTrabajo', 'horaHastaTrabajo', 'fechaFranco', 'motivo'],
+      required: ['fechaFranco', 'horaDesdeFranco', 'horaHastaFranco', 'fechaTrabajada', 'horaDesdeTrabajo', 'horaHastaTrabajo', 'francoADeterminar', 'motivo'],
     },
     cambioTurno: {
       type: ['object', 'null'],
