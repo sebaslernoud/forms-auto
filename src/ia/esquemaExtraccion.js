@@ -12,7 +12,7 @@ export const ESQUEMA_EXTRACCION = {
     paginaEnBlanco: { type: 'boolean' },
     tipoFormulario: {
       type: 'string',
-      enum: ['comunicacion_vacacional', 'retiro_ingreso_fuera_horario', 'licencia_especial', 'franco_compensatorio', 'cambio_turno', 'otro'],
+      enum: ['comunicacion_vacacional', 'retiro_ingreso_fuera_horario', 'licencia_especial', 'franco_compensatorio', 'franco_autorizado', 'cambio_turno', 'otro'],
     },
     confianzaTipo: { type: 'string', enum: ['alta', 'media', 'baja'] },
     tituloFormulario: textoONulo,
@@ -105,6 +105,15 @@ export const ESQUEMA_EXTRACCION = {
       },
       required: ['fechaFranco', 'horaDesdeFranco', 'horaHastaFranco', 'fechaTrabajada', 'horaDesdeTrabajo', 'horaHastaTrabajo', 'francoADeterminar', 'motivo'],
     },
+    francoAutorizado: {
+      type: ['object', 'null'],
+      additionalProperties: false,
+      properties: {
+        fechaFranco: textoONulo,
+        motivo: textoONulo,
+      },
+      required: ['fechaFranco', 'motivo'],
+    },
     cambioTurno: {
       type: ['object', 'null'],
       additionalProperties: false,
@@ -146,7 +155,7 @@ export const ESQUEMA_EXTRACCION = {
   },
   required: [
     'paginaEnBlanco', 'tipoFormulario', 'confianzaTipo', 'tituloFormulario', 'fechaFormulario',
-    'personas', 'vacaciones', 'retiroIngreso', 'licenciaEspecial', 'francoCompensatorio',
+    'personas', 'vacaciones', 'retiroIngreso', 'licenciaEspecial', 'francoCompensatorio', 'francoAutorizado',
     'cambioTurno', 'novedad', 'datosGenerales', 'resumenContenido', 'dudas', 'inconsistencias',
   ],
 };

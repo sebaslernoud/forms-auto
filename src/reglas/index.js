@@ -5,6 +5,7 @@ import { reglaVacaciones } from './vacaciones.js';
 import { reglaRetiroIngreso } from './retiroIngreso.js';
 import { reglaLicenciaEspecial } from './licenciaEspecial.js';
 import { reglaFrancoCompensatorio } from './francoCompensatorio.js';
+import { reglaFrancoAutorizado } from './francoAutorizado.js';
 import { reglaCambioTurno } from './cambioTurno.js';
 import { filaPaginaConError, filaSinCompletar, reglaGenerica } from './generico.js';
 import { unificarCambiosTurno } from './unificarCambiosTurno.js';
@@ -14,6 +15,7 @@ const REGLAS = {
   retiro_ingreso_fuera_horario: { regla: reglaRetiroIngreso, bloque: 'retiroIngreso' },
   licencia_especial: { regla: reglaLicenciaEspecial, bloque: 'licenciaEspecial' },
   franco_compensatorio: { regla: reglaFrancoCompensatorio, bloque: 'francoCompensatorio' },
+  franco_autorizado: { regla: reglaFrancoAutorizado, bloque: 'francoAutorizado' },
   cambio_turno: { regla: reglaCambioTurno, bloque: 'cambioTurno' },
 };
 

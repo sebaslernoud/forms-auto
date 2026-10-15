@@ -8,6 +8,7 @@ export const CODIGOS_NOVEDAD = [
   { codigo: 28, nombre: 'Devolución de horas' },
   { codigo: 37, nombre: 'Cambio de turno' },
   { codigo: 38, nombre: 'Franco compensatorio' },
+  { codigo: 40, nombre: 'Franco autorizado' },
   { codigo: 41, nombre: 'Ausencia con aviso (se usa para TODAS las licencias especiales, sea cual sea el motivo)' },
   { codigo: 42, nombre: 'Ingreso después de hora autorizado' },
   { codigo: 83, nombre: 'Devolución cambio de turno' },

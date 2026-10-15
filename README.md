@@ -210,10 +210,10 @@ Los logs nunca incluyen nombres, legajos, fechas de formularios ni el nombre del
 | `GOOGLE_CLOUD_PROJECT` | Sí, con `vertex` | — | ID del proyecto, solo para Vertex AI. |
 | `GOOGLE_CLOUD_LOCATION` | No | `global` | Ubicación del endpoint de Vertex AI. |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | No | *(vacío)* | Solo para Vertex AI en plataformas sin cuenta de servicio asignada. |
-| `GEMINI_MODEL` | No | `gemini-3.8-flash` | ID del modelo. Verificar que siga vigente y, en el tier gratuito, que tenga "Free tier". |
+| `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | ID del modelo. Verificar que siga vigente. |
 | `GEMINI_THINKING_LEVEL` | No | `low` | `low`, `medium` o `high`. Subir a `medium` si hay errores de lectura. |
-| `GEMINI_CONCURRENCIA` | No | `2` | Páginas procesadas en paralelo (1 a 8). |
-| `GEMINI_RPM` | No | `8` | Máximo de llamadas a Gemini por minuto (`0` = sin límite). |
+| `GEMINI_CONCURRENCIA` | No | `4` | Páginas procesadas en paralelo (1 a 8). |
+| `GEMINI_RPM` | No | `60` | Máximo de llamadas a Gemini por minuto (`0` = sin límite). |
 | `GEMINI_TIMEOUT_MS` | No | `120000` | Timeout por llamada. |
 | `GEMINI_MAX_REINTENTOS` | No | `4` | Intentos totales ante errores transitorios. |
 | `MAX_UPLOAD_MB` | No | `30` | Tamaño máximo del PDF (por debajo de los 32 MiB de Cloud Run). |
@@ -233,7 +233,7 @@ El tier gratuito limita las **peticiones por minuto (RPM)** y las **peticiones p
 
 - Cada página **no en blanco** es una petición. Con el prefiltro activo, los dorsos en blanco no gastan cuota.
 - Ajustá `GEMINI_RPM` un poco por debajo del RPM que muestra AI Studio. Si igual se supera, la aplicación espera lo que indica Google y reintenta.
-- Si se agota la **cuota diaria**, el proceso se corta con el mensaje "Se agotó la cuota diaria gratuita de Gemini; probá mañana o activá la facturación". Si alguna página ya se había leído, esas filas salen igual y las páginas restantes van a "Revisar" para cargarlas a mano.
+- Si se agota la **cuota diaria**, el proceso se corta con el mensaje "Se agotó la cuota diaria de Gemini; probá mañana o revisá los límites del proyecto". Si alguna página ya se había leído, esas filas salen igual y las páginas restantes van a "Revisar" para cargarlas a mano.
 - **Tiempo orientativo:** con `GEMINI_RPM=8`, un PDF de 20 páginas (10 formularios y 10 dorsos) tarda entre 1 y 2 minutos.
 
 ---
@@ -363,6 +363,8 @@ Decisiones que el manual v2 dejaba abiertas, o desvíos acordados respecto de é
 | 35 | En este formulario **la fila 28 ya no va siempre a Revisar**: como cada renglón trae sus dos horas, se cargan HORADESDE y HORAHASTA y la fila puede ir a Carga. Si falta la hora de fin (formulario viejo), sigue el aviso de completar HORAHASTA a mano. | Igual que la decisión 30 del franco. |
 | 36 | **La Observación de la fila 28 cita el día y horario no trabajado**: en el franco, `No trabajó el <día del 38> <horas> hs.`; en retiro/ingreso, el día del 26/42 y el rango hasta el fin del turno (retiro) o desde el inicio (ingreso). Si falta el horario laboral, queda `desde las`/`hasta las` la hora. Se mantiene el texto anterior delante. | Pedido de RR.HH.: saber desde la 28 a qué ausencia corresponde. |
 | 37 | **Licencias especiales que superan el tope legal van a Revisar (C13)**, según la ley nacional sin convenios: matrimonio 10 días (LCT 158), nacimiento/adopción 3 (criterio de RR.HH.), examen 10 (LCT 158), dador de sangre 1 (Ley 22.990), maternidad 90 (LCT 177), excedencia 184 = 6 meses (LCT 183). Se compara el mayor entre los días del período y la cantidad escrita. Pre-matrimoniales, casamiento de hijos, mudanza, comparecencia y sin goce no tienen tope legal y no se controlan. En maternidad y excedencia el tope reemplaza al aviso de 60 días (C9). El examen se controla por formulario, no por año (no hay historial entre lotes). Vacaciones no se controla. | Pedido de RR.HH. |
+| 38 | **Nivel pago de Gemini con `gemini-3.5-flash-lite`** (proyecto de Google Cloud con facturación activa). Con facturación, Google no usa los formularios ni las respuestas para mejorar sus productos. No inscribirse en el "Contributor Tier", que sí los usa. Valores por defecto: concurrencia 4 y 60 llamadas por minuto. | Privacidad de los datos de los empleados; mejor relación precio/calidad entre los modelos probados. |
+| 39 | **Código 40, franco autorizado**: formulario propio (`franco_autorizado`) que trae solo el día del franco. Genera **una sola fila 40** (Cantidad 1, FechaDesde = FechaHasta = día del franco, Observaciones "Franco autorizado." y el motivo). No lleva 28 ni 38. El prompt indica no confundirlo con el franco compensatorio. | Pedido de RR.HH. |
 
 ---
 
