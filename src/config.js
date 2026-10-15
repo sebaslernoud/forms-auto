@@ -45,10 +45,10 @@ export const config = {
   googleCloudLocation: texto('GOOGLE_CLOUD_LOCATION', 'global'),
   googleServiceAccountJson: texto('GOOGLE_SERVICE_ACCOUNT_JSON'),
 
-  geminiModel: texto('GEMINI_MODEL', 'gemini-3.8-flash'),
+  geminiModel: texto('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
   geminiThinkingLevel: opcion('GEMINI_THINKING_LEVEL', 'low', ['low', 'medium', 'high']),
-  geminiConcurrencia: entero('GEMINI_CONCURRENCIA', 2, 1, 8),
-  geminiRpm: entero('GEMINI_RPM', 8, 0, 10000),
+  geminiConcurrencia: entero('GEMINI_CONCURRENCIA', 4, 1, 8),
+  geminiRpm: entero('GEMINI_RPM', 60, 0, 10000),
   geminiTimeoutMs: entero('GEMINI_TIMEOUT_MS', 120000, 5000, 600000),
   geminiMaxReintentos: entero('GEMINI_MAX_REINTENTOS', 4, 1, 10),
 

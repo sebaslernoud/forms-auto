@@ -13,7 +13,7 @@ const ESPERA_MAXIMA_429_MS = 90000;
 // Mensajes de error no transitorio que se muestran al usuario si fallan todas las páginas.
 export const MENSAJES_ERROR_IA = {
   MODELO_NO_DISPONIBLE: 'El modelo de IA configurado no está disponible; revisar GEMINI_MODEL.',
-  CUOTA_DIARIA_AGOTADA: 'Se agotó la cuota diaria gratuita de Gemini; probá mañana o activá la facturación.',
+  CUOTA_DIARIA_AGOTADA: 'Se agotó la cuota diaria de Gemini; probá mañana o revisá los límites del proyecto.',
   CLAVE_API_INVALIDA: 'La clave de la API de Gemini no es válida; revisar GEMINI_API_KEY.',
   ACCESO_IA_DENEGADO: 'El servicio no tiene permiso para usar Gemini; revisar la clave o la cuenta de servicio.',
   SOLICITUD_RECHAZADA: 'Gemini rechazó la solicitud; revisar la configuración del modelo.',
