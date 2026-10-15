@@ -8,7 +8,7 @@ import { MOTIVOS } from './motivos.js';
 
 // C1, C2, C9 y C10 sobre un período desde/hasta.
 // cantidadEscrita: cantidad de días indicada en el formulario (o null para omitir C1).
-export function controlesPeriodo({ desde, hasta, cantidadEscrita = null, hoy, largo = true }) {
+export function controlesPeriodo({ desde, hasta, cantidadEscrita = null, hoy, largo = true, omitirC9 = false }) {
   const motivos = [];
   if (desde && hasta) {
     if (compararFechas(hasta, desde) < 0) {
@@ -18,13 +18,20 @@ export function controlesPeriodo({ desde, hasta, cantidadEscrita = null, hoy, la
       if (cantidadEscrita !== null && cantidadEscrita !== undefined && cantidadEscrita !== dias) {
         motivos.push(MOTIVOS.c1(cantidadEscrita, dias));
       }
-      if (largo && dias > DIAS_MAX_PERIODO) motivos.push(MOTIVOS.c9(dias));
+      if (largo && !omitirC9 && dias > DIAS_MAX_PERIODO) motivos.push(MOTIVOS.c9(dias));
     }
   }
   if (largo && desde && hoy && diferenciaDias(desde, hoy) > DIAS_MAX_ANTIGUEDAD) {
     motivos.push(MOTIVOS.c10(DIAS_MAX_ANTIGUEDAD));
   }
   return motivos;
+}
+
+// C13: licencia que supera el tope legal. Se compara el mayor entre los días del período y la cantidad escrita.
+export function controlTopeLegal({ tope, tipoLegible, dias, cantidadEscrita = null }) {
+  if (!tope) return [];
+  const pedidos = Math.max(dias ?? 0, cantidadEscrita ?? 0);
+  return pedidos > tope.dias ? [MOTIVOS.c13(pedidos, tope.dias, tipoLegible, tope.norma)] : [];
 }
 
 // C5: devolución de horas anterior al retiro o ingreso.

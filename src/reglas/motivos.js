@@ -32,6 +32,7 @@ export const MOTIVOS = {
   c7: (d) => `La devolución del cambio de turno es el mismo día que el cambio (${d}), confirmar`,
   c8: 'Solicitante y aceptante tienen el mismo legajo o nombre',
   c9: (n) => `Período de ${n} días, inusualmente largo, confirmar`,
+  c13: (n, tope, tipo, norma) => `Se piden ${n} días de ${tipo} y el máximo legal es ${tope} (${norma}), confirmar`,
   c10: (n) => `El período comenzó hace más de ${n} días, confirmar`,
   c12: (adeudado, devuelto) => `Las horas no cierran: adeuda ${adeudado} y devuelve ${devuelto}, confirmar`,
   noSePudoVerificarHoras: 'No se pudo verificar que las horas de devolución cierren (falta el horario laboral o alguna hora), confirmar',

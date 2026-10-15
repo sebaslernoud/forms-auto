@@ -2,6 +2,7 @@
 // El formulario nuevo trae el horario laboral y hasta 4 renglones con sus dos horas, así que
 // el código verifica que el tiempo adeudado coincida con la suma de lo que se devuelve (C12).
 // El horario laboral se usa solo para ese cálculo: no se escribe en el Excel.
+import { formatear } from '../util/fechas.js';
 import { MOTIVOS } from './motivos.js';
 import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFecha, leerFechaPosterior, leerHora, personaPorRol, separarInconsistencias, unirPartes } from './comunes.js';
 import { controlDevolucionHoras, controlHorasDevolucion, controlesPeriodo } from './coherencia.js';
@@ -12,6 +13,17 @@ function elegirCodigo(opcion, codigosDeducidos) {
   const candidatos = [...new Set(codigosDeducidos || [])].filter((c) => c === 26 || c === 42);
   const codigo = candidatos.length === 1 ? candidatos[0] : 26;
   return { codigo, motivo: MOTIVOS.retiroIngresoIndeterminado(opcion || 'sin dato') };
+}
+
+// Retiro: desde la hora hasta el fin del turno. Ingreso: desde el inicio del turno hasta la hora.
+function textoAusencia({ codigo, fecha, hora, laboralDesde, laboralHasta }) {
+  if (!fecha) return null;
+  let rango = null;
+  if (hora) {
+    if (codigo === 42) rango = laboralDesde ? `${laboralDesde}-${hora} hs` : `hasta las ${hora} hs`;
+    else rango = laboralHasta ? `${hora}-${laboralHasta} hs` : `desde las ${hora} hs`;
+  }
+  return unirPartes(['No trabajó el', formatear(fecha), rango]) + '.';
 }
 
 export function reglaRetiroIngreso({ datos, pagina, hoy }) {
@@ -49,6 +61,9 @@ export function reglaRetiroIngreso({ datos, pagina, hoy }) {
   const filas = [principal];
   const esperados = [codigo];
 
+  const laboral = { desde: leerHora(r.horarioLaboralDesde), hasta: leerHora(r.horarioLaboralHasta) };
+  const ausencia = textoAusencia({ codigo, fecha: principal.fechaDesde, hora: hora.hora, laboralDesde: laboral.desde.hora, laboralHasta: laboral.hasta.hora });
+
   // Una fila 28 por cada renglón de devolución completado.
   const renglones = (r.devoluciones || []).filter((d) => d && (d.fecha || d.horaDesde || d.horaHasta));
   const filasDevolucion = [];
@@ -73,7 +88,7 @@ export function reglaRetiroIngreso({ datos, pagina, hoy }) {
     // Formulario viejo: sin hora de fin, HORAHASTA se completa a mano.
     if (hasta.hora === null) agregarMotivos(fila, MOTIVOS.completarHoraHasta);
 
-    fila.observaciones = 'Devolución de horas';
+    fila.observaciones = unirPartes(['Devolución de horas.', ausencia]);
     agregarMotivos(fila, controlDevolucionHoras({ fecha: principal.fechaDesde, fechaDevolucion: fila.fechaDesde }));
 
     filasDevolucion.push(fila);
@@ -86,7 +101,6 @@ export function reglaRetiroIngreso({ datos, pagina, hoy }) {
     filas.push(...filasDevolucion);
 
     // C12: el tiempo adeudado tiene que coincidir con lo que se devuelve.
-    const laboral = { desde: leerHora(r.horarioLaboralDesde), hasta: leerHora(r.horarioLaboralHasta) };
     const { motivosPrincipal, motivosDevoluciones } = controlHorasDevolucion({
       codigo,
       hora: hora.hora,

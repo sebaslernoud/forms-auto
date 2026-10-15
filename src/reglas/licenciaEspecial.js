@@ -2,7 +2,8 @@
 import { compararFechas, diasInclusivos, formatear, restarUnDia } from '../util/fechas.js';
 import { MOTIVOS } from './motivos.js';
 import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFechaPosterior, leerPeriodo, personaPorRol, separarInconsistencias } from './comunes.js';
-import { controlesPeriodo } from './coherencia.js';
+import { controlesPeriodo, controlTopeLegal } from './coherencia.js';
+import { TOPES_LEGALES_LICENCIA } from '../config.js';
 
 export const TIPOS_LICENCIA_LEGIBLES = {
   matrimonio: 'matrimonio',
@@ -51,8 +52,12 @@ export function reglaLicenciaEspecial({ datos, pagina, hoy }) {
   }
 
   const cantidadEscrita = Number.isInteger(l.cantidadDiasNumero) ? l.cantidadDiasNumero : null;
+  // En maternidad y excedencia el tope legal reemplaza al aviso de período largo (C9).
+  const tope = TOPES_LEGALES_LICENCIA[l.tipoLicencia];
+  const omitirC9 = l.tipoLicencia === 'maternidad' || l.tipoLicencia === 'estado_excedencia';
   const motivosFormulario = [
-    ...controlesPeriodo({ desde: fila.fechaDesde, hasta: fila.fechaHasta, cantidadEscrita, hoy }),
+    ...controlesPeriodo({ desde: fila.fechaDesde, hasta: fila.fechaHasta, cantidadEscrita, hoy, omitirC9 }),
+    ...controlTopeLegal({ tope, tipoLegible, dias: fila.cantidad, cantidadEscrita }),
   ];
 
   // Sin control de reintegro (pedido de RR.HH.): se descartan los avisos de la IA sobre el reintegro.

@@ -96,3 +96,15 @@ export const INTERVALO_LATIDO_MS = 15000;
 // Umbrales de los controles de coherencia (regla 13.4.13)
 export const DIAS_MAX_PERIODO = 60;
 export const DIAS_MAX_ANTIGUEDAD = 120;
+
+// Topes legales de licencias especiales (ley nacional, sin convenios). Días corridos.
+// Los tipos que no figuran no tienen tope legal y no se controlan.
+export const TOPES_LEGALES_LICENCIA = {
+  matrimonio: { dias: 10, norma: 'LCT art. 158' },
+  nacimiento_adopcion: { dias: 3, norma: 'criterio de RR.HH.' },
+  examen: { dias: 10, norma: 'LCT art. 158' },
+  dador_sangre: { dias: 1, norma: 'Ley 22.990 art. 47' },
+  maternidad: { dias: 90, norma: 'LCT art. 177' },
+  // 6 meses: 184 días es lo máximo que suman 6 meses calendario.
+  estado_excedencia: { dias: 184, norma: 'LCT art. 183' },
+};

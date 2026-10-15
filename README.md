@@ -361,6 +361,8 @@ Decisiones que el manual v2 dejaba abiertas, o desvíos acordados respecto de é
 | 33 | **El retiro/ingreso genera una fila 28 por cada renglón de devolución** (el formulario nuevo trae hasta 4). Antes se leía un único compromiso de devolución. | Formulario nuevo del sanatorio con 4 renglones. |
 | 34 | **Se verifica que las horas cierren (C12)**: el tiempo adeudado (horario laboral contra la hora del retiro o ingreso) tiene que coincidir **exactamente** con la suma de los renglones. Si no coinciden, van a Revisar **solo las filas 28**; la 26/42 puede ir a Carga. El horario laboral se usa solo para este cálculo y **no se escribe en el Excel**. | Pedido de RR.HH.: detectar que los números cierren, sin agregar columnas. |
 | 35 | En este formulario **la fila 28 ya no va siempre a Revisar**: como cada renglón trae sus dos horas, se cargan HORADESDE y HORAHASTA y la fila puede ir a Carga. Si falta la hora de fin (formulario viejo), sigue el aviso de completar HORAHASTA a mano. | Igual que la decisión 30 del franco. |
+| 36 | **La Observación de la fila 28 cita el día y horario no trabajado**: en el franco, `No trabajó el <día del 38> <horas> hs.`; en retiro/ingreso, el día del 26/42 y el rango hasta el fin del turno (retiro) o desde el inicio (ingreso). Si falta el horario laboral, queda `desde las`/`hasta las` la hora. Se mantiene el texto anterior delante. | Pedido de RR.HH.: saber desde la 28 a qué ausencia corresponde. |
+| 37 | **Licencias especiales que superan el tope legal van a Revisar (C13)**, según la ley nacional sin convenios: matrimonio 10 días (LCT 158), nacimiento/adopción 3 (criterio de RR.HH.), examen 10 (LCT 158), dador de sangre 1 (Ley 22.990), maternidad 90 (LCT 177), excedencia 184 = 6 meses (LCT 183). Se compara el mayor entre los días del período y la cantidad escrita. Pre-matrimoniales, casamiento de hijos, mudanza, comparecencia y sin goce no tienen tope legal y no se controlan. En maternidad y excedencia el tope reemplaza al aviso de 60 días (C9). El examen se controla por formulario, no por año (no hay historial entre lotes). Vacaciones no se controla. | Pedido de RR.HH. |
 
 ---
 
@@ -374,6 +376,7 @@ Verificado con un script de prueba fuera del repositorio, con los datos simulado
 | Revisar: 26 con **solo** "Legajo escrito "18.34": se interpretó 1834, confirmar" | `util/legajo.js` `normalizarLegajo` + `reglas/comunes.js` `asignarPersona` |
 | Retiro/ingreso: una fila 28 por renglón de devolución, con HORADESDE y HORAHASTA del formulario | `reglas/retiroIngreso.js` |
 | C12: el tiempo adeudado (horario laboral vs. hora del retiro/ingreso) coincide con la suma de los renglones; si no, solo las 28 a Revisar | `coherencia.js` `controlHorasDevolucion` + `util/horas.js` `duracionMinutos` |
+| C13: licencia especial que supera el tope legal → Revisar | `coherencia.js` `controlTopeLegal` + `config.js` `TOPES_LEGALES_LICENCIA` |
 | Revisar: 28 con HORADESDE 20:11, HORAHASTA vacía y motivos en orden (legajo; HORAHASTA; C5) | `reglas/retiroIngreso.js` + `reglas/coherencia.js` `controlDevolucionHoras` |
 | Revisar: vacaciones con Cantidad 28 y "El formulario dice 28 días pero el período son 21 días corridos" | `reglas/vacaciones.js` + `coherencia.js` `controlesPeriodo` (C1) |
 | AnioNovedad = 2026 y mesNovedad = 10 desde "hoy" | `util/fechas.js` `hoyNegocio` → `comunes.js` `crearFila` |

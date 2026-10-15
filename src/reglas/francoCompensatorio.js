@@ -32,6 +32,10 @@ export function reglaFrancoCompensatorio({ datos, pagina, hoy }) {
   const esperados = [];
   let orden = 0;
 
+  const hdFranco = leerHora(f.horaDesdeFranco);
+  const hhFranco = leerHora(f.horaHastaFranco);
+  const rangoFranco = hdFranco.hora || hhFranco.hora ? `${hdFranco.hora ?? '?'}-${hhFranco.hora ?? '?'} hs` : null;
+
   // Fila 38: día del franco.
   if (franco.fecha) {
     esperados.push(38);
@@ -43,11 +47,8 @@ export function reglaFrancoCompensatorio({ datos, pagina, hoy }) {
     fila.fechaDesde = franco.fecha;
     fila.fechaHasta = franco.fecha;
 
-    const hd = leerHora(f.horaDesdeFranco);
-    const hh = leerHora(f.horaHastaFranco);
-    agregarMotivos(fila, [...hd.avisos, ...hh.avisos]);
-    const rango = hd.hora || hh.hora ? `${hd.hora ?? '?'}-${hh.hora ?? '?'} hs` : null;
-    fila.observaciones = unirPartes([unirPartes(['Franco compensatorio', rango]) + '.', f.motivo]);
+    agregarMotivos(fila, [...hdFranco.avisos, ...hhFranco.avisos]);
+    fila.observaciones = unirPartes([unirPartes(['Franco compensatorio', rangoFranco]) + '.', f.motivo]);
     filas.push(fila);
   }
 
@@ -76,7 +77,8 @@ export function reglaFrancoCompensatorio({ datos, pagina, hoy }) {
       agregarMotivos(fila, MOTIVOS.completarFichadaFranco);
     }
 
-    fila.observaciones = unirPartes([`Devolución de horas por tareas adicionales el ${formatear(trabajada.fecha)}.`, f.motivo]);
+    const ausencia = franco.fecha ? unirPartes(['No trabajó el', formatear(franco.fecha), rangoFranco]) + '.' : null;
+    fila.observaciones = unirPartes([`Devolución de horas por tareas adicionales el ${formatear(trabajada.fecha)}.`, ausencia, f.motivo]);
     filas.push(fila);
   }
 
