@@ -1,11 +1,13 @@
-// Servidor Express: archivos estáticos, /api/config, /api/procesar y /healthz.
+// Servidor Express: archivos estáticos, /api/config, /api/procesar, /api/excel y /healthz.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import { config } from './config.js';
 import { logger } from './logger.js';
-import { limitePorIp, verificarCodigoAcceso, errorJson } from './http/acceso.js';
+import { limiteExcelPorIp, limitePorIp, verificarCodigoAcceso, errorJson } from './http/acceso.js';
+import { descargarExcel } from './http/excelRoute.js';
+import { CODIGOS_NOVEDAD } from './reglas/codigos.js';
 import { procesarPdf, recibirArchivo, reservarCupo } from './http/procesarRoute.js';
 
 const directorioPublico = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -41,13 +43,15 @@ app.get('/api/config', (req, res) => {
     maxUploadMb: config.maxUploadMb,
     maxPaginas: config.maxPaginas,
     modoPrueba: config.modoPrueba,
+    codigos: CODIGOS_NOVEDAD,
   });
 });
 
 // Sin compresión en esta ruta: bufferiza y rompe el progreso en vivo.
 app.post('/api/procesar', limitePorIp, verificarCodigoAcceso, reservarCupo, recibirArchivo, procesarPdf);
+app.post('/api/excel', limiteExcelPorIp, verificarCodigoAcceso, express.json({ limit: '1mb' }), descargarExcel);
 
-app.use(express.static(directorioPublico, { index: 'index.html', maxAge: '1h' }));
+app.use(express.static(directorioPublico, { index: 'index.html', maxAge: 0 }));
 
 app.use((req, res) => errorJson(res, 404, 'NO_ENCONTRADO', 'Recurso no encontrado.'));
 
@@ -55,6 +59,8 @@ app.use((req, res) => errorJson(res, 404, 'NO_ENCONTRADO', 'Recurso no encontrad
 app.use((error, req, res, next) => {
   logger.error('Error no controlado', { error: error?.name || 'Error', ruta: req.path });
   if (res.headersSent) return res.end();
+  if (error?.type === 'entity.too.large') return errorJson(res, 413, 'DATOS_DEMASIADO_GRANDES', 'Demasiadas filas para generar el Excel.');
+  if (error?.type === 'entity.parse.failed') return errorJson(res, 400, 'DATOS_INVALIDOS', 'Los datos enviados no son válidos.');
   return errorJson(res, 500, 'ERROR_INTERNO', 'Ocurrió un error inesperado. Volvé a intentarlo.');
 });
 

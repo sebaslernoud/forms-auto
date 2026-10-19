@@ -1,5 +1,5 @@
 // Motor de reglas: despacha cada página según tipoFormulario y arma las filas de "Carga" y "Revisar".
-import { hoyNegocio } from '../util/fechas.js';
+import { formatear, hoyNegocio } from '../util/fechas.js';
 import { sinDatos } from './comunes.js';
 import { reglaVacaciones } from './vacaciones.js';
 import { reglaRetiroIngreso } from './retiroIngreso.js';
@@ -42,6 +42,28 @@ export function reglasDePagina({ pagina, resultado, hoy }) {
 }
 
 // paginas: [{ numero, resultado: { ok, datos } | { ok: false, error } }]
+// Fila serializada para el frontend: fechas como dd/mm/aaaa y destino según tenga motivos.
+function filaParaPantalla(f, id) {
+  const fecha = (x) => (x ? formatear(x) : null);
+  return {
+    id,
+    pagina: f.pagina,
+    legajo: f.legajo,
+    concepto: f.concepto,
+    cantidad: f.cantidad,
+    fechaDesde: fecha(f.fechaDesde),
+    fechaHasta: fecha(f.fechaHasta),
+    observaciones: f.observaciones,
+    anioNovedad: f.anioNovedad,
+    mesNovedad: f.mesNovedad,
+    fechaValidarFichadas: fecha(f.fechaValidarFichadas),
+    horaDesde: f.horaDesde,
+    horaHasta: f.horaHasta,
+    motivos: [...f.motivos],
+    destino: f.motivos.length > 0 ? 'revisar' : 'carga',
+  };
+}
+
 export function aplicarReglas(paginas, { hoy = hoyNegocio() } = {}) {
   const todas = [];
   let paginasEnBlanco = 0;
@@ -72,12 +94,7 @@ export function aplicarReglas(paginas, { hoy = hoyNegocio() } = {}) {
       filasCarga: carga.length,
       filasRevisar: revisar.length,
       filasUnificadas,
-      revisar: revisar.map((f) => ({
-        pagina: f.pagina,
-        legajo: f.legajo === null ? null : String(f.legajo),
-        concepto: f.concepto,
-        motivo: f.motivos.join('; '),
-      })),
+      filas: filas.map((f, id) => filaParaPantalla(f, id)),
     },
   };
 }

@@ -3,74 +3,232 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Carga de novedades de personal</title>
+  <title>Novedades RR.HH.</title>
   <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js" defer></script>
+  <script type="module" src="/js/app.js"></script>
 </head>
 <body>
-  <main class="contenedor">
-    <header class="encabezado">
-      <h1>Carga de novedades de personal</h1>
-      <p class="bajada">Subí el PDF escaneado con los formularios. Vas a recibir un Excel con las hojas Carga y Revisar.</p>
-    </header>
+  <header class="barra">
+    <div class="barra-interior">
+      <div class="marca">
+        <span class="marca-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+        </span>
+        <span class="marca-texto">
+          <span class="marca-nombre">Novedades RR.HH.</span>
+          <span class="marca-bajada">Formularios escaneados a Excel de carga masiva</span>
+        </span>
+      </div>
+      <ol class="pasos" aria-label="Pasos">
+        <li data-paso="subir"><span class="paso-numero">1</span><span class="paso-texto">Subir PDF</span></li>
+        <li data-paso="procesando"><span class="paso-numero">2</span><span class="paso-texto">Procesar</span></li>
+        <li data-paso="resultado"><span class="paso-numero">3</span><span class="paso-texto">Revisar y descargar</span></li>
+      </ol>
+    </div>
+  </header>
 
-    <div id="avisoPrueba" class="alerta alerta-advertencia" hidden>
+  <main class="contenedor">
+    <div id="avisoPrueba" class="aviso aviso-advertencia" hidden>
       <strong>Modo de prueba: no subir formularios reales.</strong>
       La IA gratuita de Google puede usar el contenido enviado para mejorar sus productos. Usá solo formularios ficticios.
     </div>
 
-    <form id="formulario" class="tarjeta" novalidate>
-      <div id="grupoCodigo" class="campo" hidden>
-        <label for="codigoAcceso">Código de acceso</label>
-        <input id="codigoAcceso" type="password" autocomplete="off" spellcheck="false">
+    <!-- Paso 1 -->
+    <section id="pasoSubir" class="paso-panel" aria-labelledby="tituloSubir">
+      <div class="tarjeta tarjeta-subir">
+        <h1 id="tituloSubir">Subí el PDF con los formularios</h1>
+        <p class="bajada">Se lee cada página, se arman las filas de novedades y después las revisás antes de descargar el Excel.</p>
+
+        <form id="formulario" novalidate>
+          <div id="grupoCodigo" class="campo" hidden>
+            <label for="codigoAcceso">Código de acceso</label>
+            <input id="codigoAcceso" type="password" autocomplete="off" spellcheck="false">
+          </div>
+
+          <div id="zonaArchivo" class="zona-archivo" tabindex="0" role="button" aria-describedby="detalleArchivo limitesArchivo">
+            <input id="archivo" type="file" accept="application/pdf,.pdf" hidden>
+            <span class="zona-icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg>
+            </span>
+            <p class="zona-titulo">Arrastrá el PDF acá o <span class="enlace">elegilo desde la computadora</span></p>
+            <p id="limitesArchivo" class="zona-limites">PDF de hasta 30 MB y 80 páginas</p>
+            <p id="detalleArchivo" class="zona-archivo-elegido" hidden></p>
+          </div>
+
+          <div id="erroresSubir" class="aviso aviso-error" role="alert" hidden></div>
+
+          <div class="acciones">
+            <button id="botonProcesar" type="submit" class="boton boton-principal" disabled>Procesar PDF</button>
+          </div>
+        </form>
       </div>
 
-      <div id="zonaArchivo" class="zona-archivo" tabindex="0" role="button" aria-describedby="detalleArchivo">
-        <input id="archivo" type="file" accept="application/pdf,.pdf" hidden>
-        <p class="zona-titulo">Arrastrá el PDF acá o hacé clic para elegirlo</p>
-        <p id="detalleArchivo" class="zona-detalle">Ningún archivo seleccionado</p>
-      </div>
-
-      <button id="botonProcesar" type="submit" class="boton-principal" disabled>Procesar PDF</button>
-    </form>
-
-    <div id="errores" class="alerta alerta-error" role="alert" hidden></div>
-
-    <section id="zonaProgreso" class="tarjeta" hidden>
-      <progress id="barraProgreso" value="0" max="1"></progress>
-      <p id="textoProgreso" class="texto-progreso" aria-live="polite">Preparando…</p>
+      <ul class="ayuda">
+        <li><strong>Listas para cargar:</strong> filas completas y coherentes, sin nada que revisar.</li>
+        <li><strong>Para revisar:</strong> filas con algún dato dudoso. Cada una dice qué hay que confirmar.</li>
+        <li><strong>Excel final:</strong> cuando no queda nada por revisar, sale con una sola hoja, listo para subir.</li>
+      </ul>
     </section>
 
-    <section id="zonaResultado" hidden>
+    <!-- Paso 2 -->
+    <section id="pasoProcesando" class="paso-panel" aria-labelledby="tituloProcesando" hidden>
+      <div class="tarjeta tarjeta-subir">
+        <h1 id="tituloProcesando">Procesando el PDF</h1>
+        <p id="nombreProcesando" class="bajada nombre-archivo"></p>
+        <progress id="barraProgreso" max="1"></progress>
+        <div class="progreso-textos">
+          <p id="textoProgreso" aria-live="polite">Subiendo el archivo…</p>
+          <p id="textoRestante" class="texto-suave"></p>
+        </div>
+        <div id="erroresProcesar" class="aviso aviso-error" role="alert" hidden></div>
+        <div class="acciones">
+          <button id="botonCancelar" type="button" class="boton boton-secundario">Cancelar</button>
+          <button id="botonReintentar" type="button" class="boton boton-principal" hidden>Reintentar</button>
+          <button id="botonOtroArchivo" type="button" class="boton boton-secundario" hidden>Elegir otro PDF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Paso 3 -->
+    <section id="pasoResultado" class="paso-panel" aria-labelledby="tituloResultado" hidden>
+      <div class="resultado-encabezado">
+        <div>
+          <h1 id="tituloResultado">Revisá las novedades</h1>
+          <p id="nombreResultado" class="bajada nombre-archivo"></p>
+        </div>
+        <div class="acciones">
+          <button id="botonNuevo" type="button" class="boton boton-secundario">Procesar otro PDF</button>
+          <button id="botonDescargar" type="button" class="boton boton-principal">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+            Descargar Excel
+          </button>
+        </div>
+      </div>
+
       <div class="resumen">
-        <div class="dato"><span class="dato-valor" id="resPaginas">0</span><span class="dato-titulo">Páginas del PDF</span></div>
-        <div class="dato"><span class="dato-valor" id="resBlanco">0</span><span class="dato-titulo">Páginas en blanco</span></div>
-        <div class="dato"><span class="dato-valor" id="resFormularios">0</span><span class="dato-titulo">Formularios leídos</span></div>
-        <div class="dato dato-ok"><span class="dato-valor" id="resCarga">0</span><span class="dato-titulo">Filas en "Carga"</span></div>
-        <div class="dato dato-revisar"><span class="dato-valor" id="resRevisar">0</span><span class="dato-titulo">Filas en "Revisar"</span></div>
-      </div>
-      <p id="resUnificadas" class="texto-suave" hidden></p>
-
-      <div class="alerta alerta-info">
-        Antes de subir el archivo al sistema: corregí las filas de la pestaña 'Revisar - no subir', pasalas a 'Novedades a cargar' y eliminá la pestaña de revisión. El sistema solo acepta una hoja.
-      </div>
-
-      <div class="tarjeta">
-        <div class="tarjeta-encabezado">
-          <h2>Filas a revisar</h2>
-          <button id="botonDescargar" type="button" class="boton-secundario">Descargar Excel nuevamente</button>
+        <div class="cifra cifra-ok">
+          <span id="cifraListas" class="cifra-valor">0</span>
+          <span class="cifra-titulo">listas para cargar</span>
         </div>
-        <p id="sinRevisar" class="texto-suave" hidden>No hay filas para revisar.</p>
-        <div class="tabla-contenedor">
-          <table id="tablaRevisar">
-            <thead>
-              <tr><th>Página</th><th>Legajo</th><th>Concepto</th><th>Motivo</th></tr>
-            </thead>
-            <tbody></tbody>
-          </table>
+        <div class="cifra cifra-revisar">
+          <span id="cifraRevisar" class="cifra-valor">0</span>
+          <span class="cifra-titulo">para revisar</span>
         </div>
+        <dl class="resumen-detalle">
+          <div><dt>Páginas del PDF</dt><dd id="resPaginas">0</dd></div>
+          <div><dt>En blanco</dt><dd id="resBlanco">0</dd></div>
+          <div><dt>Formularios leídos</dt><dd id="resFormularios">0</dd></div>
+          <div id="grupoUnificadas" hidden><dt>Filas unificadas</dt><dd id="resUnificadas">0</dd></div>
+        </dl>
+      </div>
+
+      <div id="estadoDescarga" class="aviso" role="status"></div>
+      <div id="erroresResultado" class="aviso aviso-error" role="alert" hidden></div>
+
+      <div class="tarjeta tarjeta-tabla">
+        <div class="pestanas" role="tablist" aria-label="Filtrar filas">
+          <button type="button" role="tab" class="pestana" data-pestana="revisar" id="tabRevisar" aria-controls="tablaFilas">Para revisar <span class="contador" data-contador="revisar">0</span></button>
+          <button type="button" role="tab" class="pestana" data-pestana="carga" id="tabCarga" aria-controls="tablaFilas">Listas <span class="contador" data-contador="carga">0</span></button>
+          <button type="button" role="tab" class="pestana" data-pestana="todas" id="tabTodas" aria-controls="tablaFilas">Todas <span class="contador" data-contador="todas">0</span></button>
+        </div>
+        <div id="tablaFilas" role="tabpanel" class="tabla-contenedor"></div>
       </div>
     </section>
   </main>
+
+  <!-- Panel de corrección -->
+  <dialog id="editor" class="panel" aria-labelledby="editorTitulo">
+    <form id="editorFormulario" method="dialog" novalidate>
+      <header class="panel-encabezado">
+        <div>
+          <h2 id="editorTitulo">Corregir fila</h2>
+          <p id="editorSubtitulo" class="texto-suave"></p>
+        </div>
+        <button type="button" class="boton-icono" data-cerrar aria-label="Cerrar">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="panel-cuerpo">
+        <div id="editorMotivos" class="motivos-caja" hidden>
+          <p class="motivos-titulo">Qué hay que revisar</p>
+          <ul id="editorMotivosLista" class="motivos"></ul>
+        </div>
+
+        <div class="grilla-campos">
+          <div class="campo">
+            <label for="cLegajo">Legajo</label>
+            <input id="cLegajo" name="legajo" inputmode="numeric" autocomplete="off">
+          </div>
+          <div class="campo">
+            <label for="cCantidad">Cantidad</label>
+            <input id="cCantidad" name="cantidad" type="number" min="1" max="999" step="1">
+          </div>
+          <div class="campo campo-ancho">
+            <label for="cConcepto">Código de novedad</label>
+            <select id="cConcepto" name="concepto"></select>
+          </div>
+          <div class="campo">
+            <label for="cFechaDesde">Fecha desde</label>
+            <input id="cFechaDesde" name="fechaDesde" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off">
+          </div>
+          <div class="campo">
+            <label for="cFechaHasta">Fecha hasta</label>
+            <input id="cFechaHasta" name="fechaHasta" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off">
+          </div>
+          <div class="campo">
+            <label for="cHoraDesde">Hora desde</label>
+            <input id="cHoraDesde" name="horaDesde" inputmode="numeric" placeholder="HH:MM" maxlength="5" autocomplete="off">
+          </div>
+          <div class="campo">
+            <label for="cHoraHasta">Hora hasta</label>
+            <input id="cHoraHasta" name="horaHasta" inputmode="numeric" placeholder="HH:MM" maxlength="5" autocomplete="off">
+          </div>
+          <div class="campo campo-ancho">
+            <label for="cFechaValidar">Fecha para validar fichadas <span class="opcional">(opcional)</span></label>
+            <input id="cFechaValidar" name="fechaValidarFichadas" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off">
+          </div>
+          <div class="campo campo-ancho">
+            <label for="cObservaciones">Observaciones</label>
+            <textarea id="cObservaciones" name="observaciones" rows="3" maxlength="250"></textarea>
+            <p class="ayuda-campo"><span id="cObservacionesContador">0</span>/250</p>
+          </div>
+          <div class="campo">
+            <label for="cAnio">Año de novedad</label>
+            <input id="cAnio" name="anioNovedad" type="number" min="2000" max="2100" step="1">
+          </div>
+          <div class="campo">
+            <label for="cMes">Mes de novedad</label>
+            <input id="cMes" name="mesNovedad" type="number" min="1" max="12" step="1">
+          </div>
+        </div>
+      </div>
+
+      <footer class="panel-pie">
+        <button id="editorEliminar" type="button" class="boton boton-peligro">Eliminar fila</button>
+        <div class="acciones">
+          <button type="button" class="boton boton-secundario" data-cerrar>Cancelar</button>
+          <button id="editorGuardar" type="submit" class="boton boton-principal">Guardar y marcar como revisada</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Confirmación para volver a empezar -->
+  <dialog id="confirmar" class="confirmacion" aria-labelledby="confirmarTitulo">
+    <form method="dialog">
+      <h2 id="confirmarTitulo">¿Procesar otro PDF?</h2>
+      <p>Hay correcciones que todavía no descargaste. Si seguís, se pierden.</p>
+      <div class="acciones">
+        <button value="cancelar" class="boton boton-secundario">Volver</button>
+        <button value="confirmar" class="boton boton-peligro-lleno">Descartar y seguir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="notificacion" class="notificacion" role="status" hidden>
+    <span id="notificacionTexto"></span>
+    <button id="notificacionAccion" type="button" class="enlace-boton" hidden>Deshacer</button>
+  </div>
 </body>
 </html>

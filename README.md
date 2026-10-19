@@ -47,28 +47,34 @@ Aplicación web que convierte un PDF escaneado con formularios de novedades de p
     │                                          │    Carga / Revisar                  │
     │                                          │ 5. exceljs → Buffer → base64        │
     │ ◀─ {"tipo":"resultado", excel, resumen}  │                                     │
-    │ 6. base64 → Blob → descarga              │                                     │
-    │ 7. Mostrar resumen y filas a revisar     │                                     │
+    │ 6. Mostrar todas las filas; RR.HH. corrige│                                     │
+    │    en pantalla las que hay que revisar   │                                     │
+    │  POST /api/excel (JSON, filas corregidas)│                                     │
+    │ ───────────────────────────────────────▶ │ 7. Revalidar cada fila y armar Excel│
+    │ ◀─ .xlsx (una hoja si no queda pendiente)│                                     │
 ```
 
 - Todo se procesa **en memoria**. No se guardan PDFs, Excel ni respuestas de la IA.
 - Tipos de formulario con reglas propias: comunicación vacacional (2), retiro o ingreso fuera de horario (26 o 42, más 28), licencia especial (41), franco compensatorio (38) y cambio de turno (37 y 83). Los demás tipos se procesan con una regla genérica.
-- **Antes de subir el Excel al sistema**, la persona que revisa corrige las filas de "Revisar - no subir", las pasa a "Novedades a cargar" y **elimina la pestaña de revisión**. El sistema de carga masiva solo acepta una hoja.
+- **Revisión en pantalla:** al terminar se ven todas las filas en tres pestañas ("Para revisar", "Listas" y "Todas"). Cada fila a revisar muestra sus motivos y se corrige en un panel lateral; al guardar pasa a "Listas". También se pueden editar las filas listas o eliminar filas.
+- **Descarga:** el Excel se descarga al final con `POST /api/excel`, que vuelve a validar todas las filas en el servidor (legajo, código de la tabla, fechas dd/mm/aaaa, horas HH:MM, obligatorios y largo de Observaciones). Si no queda nada por revisar, el Excel sale **con una sola hoja**, listo para subir. Si quedan filas pendientes, incluye la hoja "Revisar - no subir", que hay que resolver antes de subir: el sistema de carga masiva solo acepta una hoja.
+- Las filas y las correcciones viven solo en la memoria del navegador: no se guardan en el navegador ni en el servidor. Si se recarga la página se pierden (la página avisa antes de salir).
 
 Estructura del código:
 
 ```text
 src/
-├── server.js              Express: estáticos, /api/config, /api/procesar, /healthz
+├── server.js              Express: estáticos, /api/config, /api/procesar, /api/excel, /healthz
 ├── config.js              Variables de entorno y constantes
 ├── logger.js              Logs JSON sin datos personales
-├── http/                  Ruta de procesamiento, NDJSON, código de acceso y rate limit
+├── http/                  Rutas de procesamiento y de Excel corregido, NDJSON, código de acceso y rate limit
 ├── pdf/separarPaginas.js  PDF → páginas (+ prefiltro de dorsos en blanco)
 ├── ia/                    Cliente de Gemini, prompt, esquema y llamada por página
 ├── reglas/                Motor de reglas de negocio (un archivo por tipo)
 ├── util/                  Fechas, horas y legajos
 └── excel/generarExcel.js  Hojas "Novedades a cargar" y "Revisar - no subir"
-public/                    Frontend (HTML, CSS y JS sin frameworks)
+public/                    Frontend (HTML, CSS y módulos JS sin frameworks ni build)
+└── js/                    app (pasos), api, tabla, editor (panel de corrección) y dom
 ```
 
 ---
@@ -365,6 +371,7 @@ Decisiones que el manual v2 dejaba abiertas, o desvíos acordados respecto de é
 | 37 | **Licencias especiales que superan el tope legal van a Revisar (C13)**, según la ley nacional sin convenios: matrimonio 10 días (LCT 158), nacimiento/adopción 3 (criterio de RR.HH.), examen 10 (LCT 158), dador de sangre 1 (Ley 22.990), maternidad 90 (LCT 177), excedencia 184 = 6 meses (LCT 183). Se compara el mayor entre los días del período y la cantidad escrita. Pre-matrimoniales, casamiento de hijos, mudanza, comparecencia y sin goce no tienen tope legal y no se controlan. En maternidad y excedencia el tope reemplaza al aviso de 60 días (C9). El examen se controla por formulario, no por año (no hay historial entre lotes). Vacaciones no se controla. | Pedido de RR.HH. |
 | 38 | **Nivel pago de Gemini con `gemini-3.5-flash-lite`** (proyecto de Google Cloud con facturación activa). Con facturación, Google no usa los formularios ni las respuestas para mejorar sus productos. No inscribirse en el "Contributor Tier", que sí los usa. Valores por defecto: concurrencia 4 y 60 llamadas por minuto. | Privacidad de los datos de los empleados; mejor relación precio/calidad entre los modelos probados. |
 | 39 | **Código 40, franco autorizado**: formulario propio (`franco_autorizado`) que trae solo el día del franco. Genera **una sola fila 40** (Cantidad 1, FechaDesde = FechaHasta = día del franco, Observaciones "Franco autorizado." y el motivo). No lleva 28 ni 38. El prompt indica no confundirlo con el franco compensatorio. | Pedido de RR.HH. |
+| 40 | **Corrección en pantalla y Excel de una sola hoja.** El frontend muestra todas las filas y permite corregir, marcar como revisadas o eliminar; el Excel se descarga al final por `POST /api/excel`, que revalida todo en el servidor. Si no quedan filas pendientes, el Excel no lleva la hoja "Revisar - no subir" (también el que arma `/api/procesar`). Fechas y horas se escriben como texto dd/mm/aaaa y HH:MM para no depender del idioma del navegador. | Que RR.HH. no tenga que mover filas entre hojas ni borrar la hoja de revisión a mano. |
 
 ---
 

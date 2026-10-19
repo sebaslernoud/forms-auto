@@ -81,8 +81,11 @@ export async function generarExcel({ carga, revisar, nombrePdf }) {
   workbook.created = new Date();
 
   crearHoja(workbook, NOMBRE_HOJA_CARGA, COLUMNAS_CARGA, carga);
-  const filasRevisar = revisar.map((f) => ({ ...f, motivo: f.motivos.join('; '), archivo: nombrePdf }));
-  crearHoja(workbook, NOMBRE_HOJA_REVISAR, COLUMNAS_REVISAR, filasRevisar, { tabColor: 'FFC00000' });
+  // Sin filas pendientes, el Excel queda con una sola hoja, listo para subir.
+  if (revisar.length > 0) {
+    const filasRevisar = revisar.map((f) => ({ ...f, motivo: f.motivos.join('; '), archivo: nombrePdf }));
+    crearHoja(workbook, NOMBRE_HOJA_REVISAR, COLUMNAS_REVISAR, filasRevisar, { tabColor: 'FFC00000' });
+  }
 
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }

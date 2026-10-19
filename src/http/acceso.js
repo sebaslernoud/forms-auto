@@ -34,3 +34,13 @@ export const limitePorIp = rateLimit({
   handler: (req, res) =>
     errorJson(res, 429, 'DEMASIADAS_SOLICITUDES', 'Se superó el límite de 20 procesamientos por hora. Esperá un rato y volvé a intentarlo.'),
 });
+
+// Descargas del Excel corregido: más holgado, porque se puede descargar varias veces por PDF.
+export const limiteExcelPorIp = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 200,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (req, res) =>
+    errorJson(res, 429, 'DEMASIADAS_SOLICITUDES', 'Se superó el límite de descargas por hora. Esperá un rato y volvé a intentarlo.'),
+});
