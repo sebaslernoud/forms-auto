@@ -97,13 +97,23 @@ export const ESQUEMA_EXTRACCION = {
         fechaFranco: textoONulo,
         horaDesdeFranco: textoONulo,
         horaHastaFranco: textoONulo,
-        fechaTrabajada: textoONulo,
-        horaDesdeTrabajo: textoONulo,
-        horaHastaTrabajo: textoONulo,
+        diasTrabajados: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              fecha: textoONulo,
+              horaDesde: textoONulo,
+              horaHasta: textoONulo,
+            },
+            required: ['fecha', 'horaDesde', 'horaHasta'],
+          },
+        },
         francoADeterminar: { type: 'boolean' },
         motivo: textoONulo,
       },
-      required: ['fechaFranco', 'horaDesdeFranco', 'horaHastaFranco', 'fechaTrabajada', 'horaDesdeTrabajo', 'horaHastaTrabajo', 'francoADeterminar', 'motivo'],
+      required: ['fechaFranco', 'horaDesdeFranco', 'horaHastaFranco', 'diasTrabajados', 'francoADeterminar', 'motivo'],
     },
     francoAutorizado: {
       type: ['object', 'null'],

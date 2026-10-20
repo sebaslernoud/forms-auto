@@ -1,7 +1,7 @@
 // Reglas comunes (sección 13.4): construcción de filas, legajos, motivos de formulario,
 // doble control del código, campos obligatorios y agrupación.
 import { OBSERVACIONES_MAX_CARACTERES } from '../config.js';
-import { parsearFecha, parsearPeriodo, diferenciaDias, esFechaValida } from '../util/fechas.js';
+import { compararFechas, formatear, parsearFecha, parsearPeriodo, diferenciaDias, esFechaValida } from '../util/fechas.js';
 import { normalizarHora } from '../util/horas.js';
 import { normalizarLegajo } from '../util/legajo.js';
 import { MOTIVOS } from './motivos.js';
@@ -97,6 +97,18 @@ export function normalizarObservaciones(texto) {
 export function controlLargoObservaciones(fila) {
   const largo = fila.observaciones ? fila.observaciones.length : 0;
   if (largo > OBSERVACIONES_MAX_CARACTERES) agregarMotivos(fila, MOTIVOS.observacionesLargas(largo));
+}
+
+// Lista de días sin repetir y ordenados: "el día X" o "los días X, Y y Z". null si no hay ninguno.
+export function listaDias(fechas) {
+  const unicas = [];
+  for (const fecha of fechas) {
+    if (fecha && !unicas.some((f) => compararFechas(f, fecha) === 0)) unicas.push(fecha);
+  }
+  if (unicas.length === 0) return null;
+  const textos = unicas.sort(compararFechas).map(formatear);
+  if (textos.length === 1) return `el día ${textos[0]}`;
+  return `los días ${textos.slice(0, -1).join(', ')} y ${textos.at(-1)}`;
 }
 
 // Une partes no vacías con un separador.

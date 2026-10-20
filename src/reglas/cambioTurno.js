@@ -1,20 +1,15 @@
 // Cambio de turno → códigos 37 y 83, 4 filas (sección 13.9).
-import { formatear } from '../util/fechas.js';
 import { normalizarLegajo } from '../util/legajo.js';
 import { MOTIVOS } from './motivos.js';
-import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFecha, leerFechaPosterior, personaPorRol, separarInconsistencias } from './comunes.js';
+import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFecha, leerFechaPosterior, listaDias, personaPorRol, separarInconsistencias } from './comunes.js';
 import { controlCambioTurno, controlMismaPersona } from './coherencia.js';
 
 // Cada fila cita la fecha de la otra fila de la misma persona: el 37 dice cuándo devuelve
 // y el 83 por qué día trabajado es. Con varias fechas (unificación entre páginas) va en plural.
 export function observacionCambio({ concepto, nombres, fechas = [] }) {
-  const textos = fechas.map(formatear);
-  const lista = textos.length > 1 ? `${textos.slice(0, -1).join(', ')} y ${textos.at(-1)}` : textos[0];
-  const dias = textos.length > 1 ? `los días ${lista}` : `el día ${lista}`;
-  if (concepto === 37) {
-    return textos.length ? `Cambio de turno ${nombres} y devuelve ${dias}` : `Cambio de turno ${nombres}`;
-  }
-  return textos.length ? `Devolución cambio de turno ${nombres}, por lo trabajado ${dias}.` : `Devolución cambio de turno ${nombres}`;
+  const dias = listaDias(fechas);
+  if (concepto === 37) return dias ? `Cambio de turno ${nombres} y devuelve ${dias}` : `Cambio de turno ${nombres}`;
+  return dias ? `Devolución cambio de turno ${nombres}, por lo trabajado ${dias}.` : `Devolución cambio de turno ${nombres}`;
 }
 
 export function reglaCambioTurno({ datos, pagina, hoy }) {

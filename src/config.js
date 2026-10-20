@@ -96,6 +96,8 @@ export const INTERVALO_LATIDO_MS = 15000;
 // Umbrales de los controles de coherencia (regla 13.4.13)
 export const DIAS_MAX_PERIODO = 60;
 export const DIAS_MAX_ANTIGUEDAD = 120;
+// Renglones de devolución que traen los formularios de franco compensatorio y de retiro/ingreso.
+export const MAX_RENGLONES_DEVOLUCION = 4;
 
 // Topes legales de licencias especiales (ley nacional, sin convenios). Días corridos.
 // Los tipos que no figuran no tienen tope legal y no se controlan.

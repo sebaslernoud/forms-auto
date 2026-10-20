@@ -2,9 +2,10 @@
 // El formulario nuevo trae el horario laboral y hasta 4 renglones con sus dos horas, así que
 // el código verifica que el tiempo adeudado coincida con la suma de lo que se devuelve (C12).
 // El horario laboral se usa solo para ese cálculo: no se escribe en el Excel.
-import { compararFechas, formatear } from '../util/fechas.js';
+import { MAX_RENGLONES_DEVOLUCION } from '../config.js';
+import { formatear } from '../util/fechas.js';
 import { MOTIVOS } from './motivos.js';
-import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFecha, leerFechaPosterior, leerHora, personaPorRol, separarInconsistencias, unirPartes } from './comunes.js';
+import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFecha, leerFechaPosterior, leerHora, listaDias, personaPorRol, separarInconsistencias, unirPartes } from './comunes.js';
 import { controlDevolucionHoras, controlHorasDevolucion, controlesPeriodo } from './coherencia.js';
 
 function elegirCodigo(opcion, codigosDeducidos) {
@@ -24,13 +25,6 @@ function textoAusencia({ codigo, fecha, hora, laboralDesde, laboralHasta }) {
     else rango = laboralHasta ? `${hora}-${laboralHasta} hs` : `desde las ${hora} hs`;
   }
   return unirPartes(['No trabajó el', formatear(fecha), rango]) + '.';
-}
-
-function textoDiasDevolucion(dias) {
-  if (dias.length === 0) return null;
-  const textos = dias.map(formatear);
-  if (textos.length === 1) return `Devuelve el día ${textos[0]}.`;
-  return `Devuelve los días ${textos.slice(0, -1).join(', ')} y ${textos.at(-1)}.`;
 }
 
 export function reglaRetiroIngreso({ datos, pagina, hoy }) {
@@ -73,6 +67,10 @@ export function reglaRetiroIngreso({ datos, pagina, hoy }) {
 
   // Una fila 28 por cada renglón de devolución completado.
   const renglones = (r.devoluciones || []).filter((d) => d && (d.fecha || d.horaDesde || d.horaHasta));
+  // Se cargan todos los renglones aunque pasen el máximo: nada de lo escrito se descarta.
+  if (renglones.length > MAX_RENGLONES_DEVOLUCION) {
+    motivosFormulario.push(MOTIVOS.masRenglones(renglones.length, MAX_RENGLONES_DEVOLUCION));
+  }
   const filasDevolucion = [];
   const normalizadas = [];
 
@@ -103,12 +101,8 @@ export function reglaRetiroIngreso({ datos, pagina, hoy }) {
   }
 
   // Los días de devolución van en la Observación del 26/42, antes del motivo.
-  const dias = [];
-  for (const fila of filasDevolucion) {
-    if (fila.fechaDesde && !dias.some((d) => compararFechas(d, fila.fechaDesde) === 0)) dias.push(fila.fechaDesde);
-  }
-  dias.sort(compararFechas);
-  principal.observaciones = unirPartes([encabezado, textoDiasDevolucion(dias), r.motivo]);
+  const dias = listaDias(filasDevolucion.map((f) => f.fechaDesde));
+  principal.observaciones = unirPartes([encabezado, dias ? `Devuelve ${dias}.` : null, r.motivo]);
 
   let datosFormulario = datos;
   if (filasDevolucion.length > 0) {

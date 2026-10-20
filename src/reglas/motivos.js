@@ -36,6 +36,9 @@ export const MOTIVOS = {
   c10: (n) => `El período comenzó hace más de ${n} días, confirmar`,
   c12: (adeudado, devuelto) => `Las horas no cierran: adeuda ${adeudado} y devuelve ${devuelto}, confirmar`,
   noSePudoVerificarHoras: 'No se pudo verificar que las horas de devolución cierren (falta el horario laboral o alguna hora), confirmar',
+  c12Franco: (franco, trabajado) => `Las horas no cierran: el franco es de ${franco} y lo trabajado suma ${trabajado}, confirmar`,
+  noSePudoVerificarHorasFranco: 'No se pudo verificar que las horas cierren (falta alguna hora del franco o de los días trabajados), confirmar',
+  masRenglones: (n, max) => `El formulario tiene ${n} renglones de devolución y el máximo es ${max}, confirmar`,
   horaFueraDeHorario: 'La hora del retiro/ingreso queda fuera del horario laboral declarado, confirmar',
 
   // Procesamiento genérico y páginas fallidas (13.10)
