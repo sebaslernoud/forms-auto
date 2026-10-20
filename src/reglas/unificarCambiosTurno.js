@@ -3,7 +3,8 @@
 // (por ejemplo, porque cambian distintos bloques horarios), no se duplican las novedades:
 // las filas con la misma pareja, legajo, concepto y fecha se cargan una sola vez.
 // Con devoluciones en días distintos quedan 6 filas en lugar de 8; si también coinciden, 4.
-import { formatear } from '../util/fechas.js';
+import { compararFechas, formatear } from '../util/fechas.js';
+import { observacionCambio } from './cambioTurno.js';
 import { agregarMotivos, normalizarObservaciones } from './comunes.js';
 import { MOTIVOS } from './motivos.js';
 
@@ -28,6 +29,9 @@ export function unificarCambiosTurno(filas) {
     }
     if (primera.pagina === fila.pagina) continue;
     agregarMotivos(primera, fila.motivos);
+    for (const fecha of fila.fechasRelacionadas || []) {
+      if (!primera.fechasRelacionadas.some((f) => compararFechas(f, fecha) === 0)) primera.fechasRelacionadas.push(fecha);
+    }
     if (!unificadas.has(primera)) unificadas.set(primera, []);
     unificadas.get(primera).push(fila.pagina);
     descartadas.add(fila);
@@ -37,7 +41,9 @@ export function unificarCambiosTurno(filas) {
   // van todas las filas de esos formularios, para no subir un cambio sin su contraparte.
   const paginasEnRevision = new Set();
   for (const [fila, paginas] of unificadas) {
-    fila.observaciones = normalizarObservaciones(`${fila.observaciones ?? ''} (unificado con pág. ${paginas.join(', ')})`);
+    fila.fechasRelacionadas.sort(compararFechas);
+    const base = observacionCambio({ concepto: fila.concepto, nombres: fila.nombresCambio, fechas: fila.fechasRelacionadas });
+    fila.observaciones = normalizarObservaciones(`${base} (unificado con pág. ${paginas.join(', ')})`);
     if (fila.motivos.length > 0) {
       paginasEnRevision.add(fila.pagina);
       paginas.forEach((p) => paginasEnRevision.add(p));

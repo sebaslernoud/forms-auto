@@ -1,8 +1,21 @@
 // Cambio de turno → códigos 37 y 83, 4 filas (sección 13.9).
+import { formatear } from '../util/fechas.js';
 import { normalizarLegajo } from '../util/legajo.js';
 import { MOTIVOS } from './motivos.js';
 import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFecha, leerFechaPosterior, personaPorRol, separarInconsistencias } from './comunes.js';
 import { controlCambioTurno, controlMismaPersona } from './coherencia.js';
+
+// Cada fila cita la fecha de la otra fila de la misma persona: el 37 dice cuándo devuelve
+// y el 83 por qué día trabajado es. Con varias fechas (unificación entre páginas) va en plural.
+export function observacionCambio({ concepto, nombres, fechas = [] }) {
+  const textos = fechas.map(formatear);
+  const lista = textos.length > 1 ? `${textos.slice(0, -1).join(', ')} y ${textos.at(-1)}` : textos[0];
+  const dias = textos.length > 1 ? `los días ${lista}` : `el día ${lista}`;
+  if (concepto === 37) {
+    return textos.length ? `Cambio de turno ${nombres} y devuelve ${dias}` : `Cambio de turno ${nombres}`;
+  }
+  return textos.length ? `Devolución cambio de turno ${nombres}, por lo trabajado ${dias}.` : `Devolución cambio de turno ${nombres}`;
+}
 
 export function reglaCambioTurno({ datos, pagina, hoy }) {
   const ct = datos.cambioTurno || {};
@@ -16,10 +29,10 @@ export function reglaCambioTurno({ datos, pagina, hoy }) {
 
   const nombres = `${solicitante?.nombre ?? '(sin nombre)'} / ${aceptante?.nombre ?? '(sin nombre)'}`;
   const definicion = [
-    { persona: solicitante, rol: 'solicitante', concepto: 37, fecha: C, avisos: cambio.avisos, obs: `Cambio de turno ${nombres}` },
-    { persona: aceptante, rol: 'aceptante', concepto: 37, fecha: D, avisos: devolucion.avisos, obs: `Cambio de turno ${nombres}` },
-    { persona: solicitante, rol: 'solicitante', concepto: 83, fecha: D, avisos: devolucion.avisos, obs: `Devolución cambio de turno ${nombres}` },
-    { persona: aceptante, rol: 'aceptante', concepto: 83, fecha: C, avisos: cambio.avisos, obs: `Devolución cambio de turno ${nombres}` },
+    { persona: solicitante, rol: 'solicitante', concepto: 37, fecha: C, relacionada: D, avisos: cambio.avisos },
+    { persona: aceptante, rol: 'aceptante', concepto: 37, fecha: D, relacionada: C, avisos: devolucion.avisos },
+    { persona: solicitante, rol: 'solicitante', concepto: 83, fecha: D, relacionada: C, avisos: devolucion.avisos },
+    { persona: aceptante, rol: 'aceptante', concepto: 83, fecha: C, relacionada: D, avisos: cambio.avisos },
   ];
 
   const filas = definicion.map((d, orden) => {
@@ -34,7 +47,9 @@ export function reglaCambioTurno({ datos, pagina, hoy }) {
     agregarMotivos(fila, d.avisos);
     fila.fechaDesde = d.fecha;
     fila.fechaHasta = d.fecha;
-    fila.observaciones = d.obs;
+    fila.nombresCambio = nombres;
+    fila.fechasRelacionadas = d.relacionada ? [d.relacionada] : [];
+    fila.observaciones = observacionCambio({ concepto: d.concepto, nombres, fechas: fila.fechasRelacionadas });
     return fila;
   });
 
