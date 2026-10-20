@@ -48,6 +48,7 @@ export const MOTIVOS = {
   paginaConError: (codigo) => `No se pudo procesar la página con IA (${codigo}); cargar a mano`,
   modeloNoDisponible: 'El modelo de IA configurado no está disponible; revisar GEMINI_MODEL',
   formularioSinCompletar: 'Formulario sin completar',
+  observacionesLargas: (n) => `Observaciones de ${n} caracteres: el máximo de GMS es 250, acortarlas a mano sin perder lo importante`,
   grupoCambioTurno: 'Otra fila del mismo cambio de turno requiere revisión; se revisan las 4 juntas',
 
   // Franco compensatorio (13.8)

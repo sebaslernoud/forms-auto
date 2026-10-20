@@ -86,13 +86,17 @@ export function leerHora(texto) {
   return normalizarHora(texto);
 }
 
-// Recorta espacios y trunca Observaciones (regla 13.4.8).
+// Limpia espacios de las Observaciones. Nunca recorta: lo escrito en el formulario no se descarta.
 export function normalizarObservaciones(texto) {
   if (texto === null || texto === undefined) return null;
   const limpio = String(texto).replace(/\s+/g, ' ').trim();
-  if (limpio === '') return null;
-  if (limpio.length <= OBSERVACIONES_MAX_CARACTERES) return limpio;
-  return limpio.slice(0, OBSERVACIONES_MAX_CARACTERES - 1).trimEnd() + '…';
+  return limpio === '' ? null : limpio;
+}
+
+// GMS acepta hasta 250 caracteres: si se pasa, la fila va a Revisar para acortarla a mano.
+export function controlLargoObservaciones(fila) {
+  const largo = fila.observaciones ? fila.observaciones.length : 0;
+  if (largo > OBSERVACIONES_MAX_CARACTERES) agregarMotivos(fila, MOTIVOS.observacionesLargas(largo));
 }
 
 // Une partes no vacías con un separador.
@@ -166,6 +170,7 @@ export function finalizarFormulario(filas, datos, { motivosFormulario = [], espe
     if (!fila.omitirObligatorios) verificarObligatorios(fila);
     agregarMotivos(fila, comunes);
     fila.observaciones = normalizarObservaciones(fila.observaciones);
+    controlLargoObservaciones(fila);
   }
   if (agrupar && filas.some((f) => f.motivos.length > 0)) {
     // Si una fila del grupo va a "Revisar", van todas. Las filas sin motivo propio

@@ -5,7 +5,7 @@
 // Con devoluciones en días distintos quedan 6 filas en lugar de 8; si también coinciden, 4.
 import { compararFechas, formatear } from '../util/fechas.js';
 import { observacionCambio } from './cambioTurno.js';
-import { agregarMotivos, normalizarObservaciones } from './comunes.js';
+import { agregarMotivos, controlLargoObservaciones, normalizarObservaciones } from './comunes.js';
 import { MOTIVOS } from './motivos.js';
 
 function clave(fila) {
@@ -44,6 +44,7 @@ export function unificarCambiosTurno(filas) {
     fila.fechasRelacionadas.sort(compararFechas);
     const base = observacionCambio({ concepto: fila.concepto, nombres: fila.nombresCambio, fechas: fila.fechasRelacionadas });
     fila.observaciones = normalizarObservaciones(`${base} (unificado con pág. ${paginas.join(', ')})`);
+    controlLargoObservaciones(fila);
     if (fila.motivos.length > 0) {
       paginasEnRevision.add(fila.pagina);
       paginas.forEach((p) => paginasEnRevision.add(p));

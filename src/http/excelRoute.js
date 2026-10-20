@@ -83,12 +83,12 @@ function leerFila(entrada, indice) {
     else error(campo, 'Hora inválida: usar HH:MM');
   }
 
+  // Una fila pendiente puede superar el máximo: va completa a la hoja Revisar.
+  // Una fila para la hoja de carga tiene que respetar el máximo de GMS.
   if (!vacio(entrada.observaciones)) {
-    const texto = String(entrada.observaciones);
-    if (texto.trim().length > OBSERVACIONES_MAX_CARACTERES) {
-      error('observaciones', `Las observaciones superan los ${OBSERVACIONES_MAX_CARACTERES} caracteres`);
-    } else {
-      fila.observaciones = normalizarObservaciones(texto);
+    fila.observaciones = normalizarObservaciones(String(entrada.observaciones));
+    if (entrada.destino === 'carga' && fila.observaciones.length > OBSERVACIONES_MAX_CARACTERES) {
+      error('observaciones', `Las observaciones tienen ${fila.observaciones.length} caracteres y el máximo es ${OBSERVACIONES_MAX_CARACTERES}: acortarlas`);
     }
   }
 
