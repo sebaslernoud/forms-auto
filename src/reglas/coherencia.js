@@ -1,8 +1,8 @@
 // Controles de coherencia determinísticos (regla 13.4.13 b). Cada función devuelve una lista de motivos.
 // Las inconsistencias reportadas por la IA (13.4.13 a) se agregan en comunes.motivosDelFormulario.
 import { DIAS_MAX_PERIODO, DIAS_MAX_ANTIGUEDAD } from '../config.js';
-import { compararFechas, diasInclusivos, diferenciaDias, formatear } from '../util/fechas.js';
-import { duracionMinutos, formatearDuracion } from '../util/horas.js';
+import { compararFechas, diasInclusivos, diferenciaDias, formatear, sumarDias } from '../util/fechas.js';
+import { duracionMinutos, formatearDuracion, minutosDeHora, sumarMinutos } from '../util/horas.js';
 import { normalizarLegajo } from '../util/legajo.js';
 import { MOTIVOS } from './motivos.js';
 
@@ -62,11 +62,44 @@ export function controlHorasDevolucion({ codigo, hora, laboralDesde, laboralHast
   }
 
   const devuelto = devoluciones.reduce((total, d) => total + duracionMinutos(d.horaDesde, d.horaHasta), 0);
-  if (adeudado === devuelto) return vacio;
+  if (adeudado === devuelto) return { ...vacio, adeudado, devuelto };
   return {
     motivosPrincipal: [],
     motivosDevoluciones: [MOTIVOS.c12(formatearDuracion(adeudado), formatearDuracion(devuelto))],
+    adeudado,
+    devuelto,
   };
+}
+
+// Cuando sobran horas, separa los renglones en tramos que cubren exactamente el objetivo
+// y tramos "a favor" con el excedente. Los renglones se recorren en orden cronológico y el
+// renglón donde se completa el objetivo se parte en dos. Devuelve null si falta alguna fecha
+// u hora (no se puede ordenar ni cortar).
+// renglones: [{ indice, fecha, horaDesde, horaHasta }]. Devuelve { tramos, minutosAFavor }.
+export function separarExcedente({ renglones, objetivoMin }) {
+  if (renglones.some((r) => !r.fecha || !r.horaDesde || !r.horaHasta)) return null;
+  const ordenados = [...renglones].sort(
+    (a, b) => compararFechas(a.fecha, b.fecha) || minutosDeHora(a.horaDesde) - minutosDeHora(b.horaDesde)
+  );
+  const tramos = [];
+  let restante = objetivoMin;
+  let total = 0;
+  for (const r of ordenados) {
+    const duracion = duracionMinutos(r.horaDesde, r.horaHasta);
+    total += duracion;
+    if (restante >= duracion) {
+      tramos.push({ ...r, aFavor: false });
+      restante -= duracion;
+    } else if (restante > 0) {
+      const corte = sumarMinutos(r.horaDesde, restante);
+      tramos.push({ ...r, horaHasta: corte.hora, aFavor: false });
+      tramos.push({ ...r, fecha: corte.diasExtra ? sumarDias(r.fecha, corte.diasExtra) : r.fecha, horaDesde: corte.hora, aFavor: true });
+      restante = 0;
+    } else {
+      tramos.push({ ...r, aFavor: true });
+    }
+  }
+  return { tramos, minutosAFavor: total - objetivoMin };
 }
 
 // C6: franco el mismo día que el día trabajado.

@@ -4,9 +4,10 @@
 // El horario laboral se usa solo para ese cálculo: no se escribe en el Excel.
 import { MAX_RENGLONES_DEVOLUCION } from '../config.js';
 import { formatear } from '../util/fechas.js';
+import { formatearDuracion } from '../util/horas.js';
 import { MOTIVOS } from './motivos.js';
-import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFecha, leerFechaPosterior, leerHora, listaDias, personaPorRol, separarInconsistencias, unirPartes } from './comunes.js';
-import { controlDevolucionHoras, controlHorasDevolucion, controlesPeriodo } from './coherencia.js';
+import { agregarMotivos, asignarPersona, crearFila, filasPorTramos, finalizarFormulario, leerFecha, leerFechaPosterior, leerHora, listaDias, personaPorRol, separarInconsistencias, unirPartes } from './comunes.js';
+import { controlDevolucionHoras, controlHorasDevolucion, controlesPeriodo, separarExcedente } from './coherencia.js';
 
 function elegirCodigo(opcion, codigosDeducidos) {
   if (opcion === 'retirarme') return { codigo: 26, motivo: null };
@@ -100,30 +101,51 @@ export function reglaRetiroIngreso({ datos, pagina, hoy }) {
     normalizadas.push({ horaDesde: desde.hora, horaHasta: hasta.hora });
   }
 
-  // Los días de devolución van en la Observación del 26/42, antes del motivo.
-  const dias = listaDias(filasDevolucion.map((f) => f.fechaDesde));
-  principal.observaciones = unirPartes([encabezado, dias ? `Devuelve ${dias}.` : null, r.motivo]);
-
   let datosFormulario = datos;
+  let filas28 = filasDevolucion;
   if (filasDevolucion.length > 0) {
     esperados.push(28);
-    filas.push(...filasDevolucion);
 
     // C12: el tiempo adeudado tiene que coincidir con lo que se devuelve.
-    const { motivosPrincipal, motivosDevoluciones } = controlHorasDevolucion({
+    const control = controlHorasDevolucion({
       codigo,
       hora: hora.hora,
       laboralDesde: laboral.desde.hora,
       laboralHasta: laboral.hasta.hora,
       devoluciones: normalizadas,
     });
-    agregarMotivos(principal, motivosPrincipal);
+    agregarMotivos(principal, control.motivosPrincipal);
+    let motivosDevoluciones = control.motivosDevoluciones;
+
+    // Si devuelve de más, el excedente va a una 28 aparte, a Revisar; el resto cierra justo.
+    if (control.adeudado !== undefined && control.devuelto > control.adeudado) {
+      const separacion = separarExcedente({
+        renglones: filasDevolucion.map((f, indice) => ({ indice, fecha: f.fechaDesde, horaDesde: f.horaDesde, horaHasta: f.horaHasta })),
+        objetivoMin: control.adeudado,
+      });
+      if (separacion) {
+        const aFavor = formatearDuracion(separacion.minutosAFavor);
+        const origen = `${codigo === 42 ? 'del ingreso' : 'del retiro'}${principal.fechaDesde ? ` del ${formatear(principal.fechaDesde)}` : ''}`;
+        filas28 = filasPorTramos(filasDevolucion, separacion.tramos, (fila) => {
+          fila.aFavor = true;
+          fila.observaciones = `Horas a favor el ${formatear(fila.fechaDesde)} de ${fila.horaDesde} a ${fila.horaHasta} hs, excedente de la devolución ${origen}.`;
+          agregarMotivos(fila, MOTIVOS.horasAFavor(aFavor));
+        });
+        motivosDevoluciones = [];
+      }
+    }
+    filas28.forEach((fila, i) => { fila.orden = i + 1; });
+    filas.push(...filas28);
 
     // Las inconsistencias y dudas de la IA sobre la devolución van solo a las filas 28.
     const { datos: resto, separadas } = separarInconsistencias(datos, /devoluci/i, { incluirDudas: true });
     datosFormulario = resto;
-    for (const fila of filasDevolucion) agregarMotivos(fila, [...motivosDevoluciones, ...separadas]);
+    for (const fila of filas28) agregarMotivos(fila, [...motivosDevoluciones, ...separadas]);
   }
+
+  // Los días de devolución van en la Observación del 26/42, antes del motivo (sin las horas a favor).
+  const dias = listaDias(filas28.filter((f) => !f.aFavor).map((f) => f.fechaDesde));
+  principal.observaciones = unirPartes([encabezado, dias ? `Devuelve ${dias}.` : null, r.motivo]);
 
   // C11 (fechas fuera de rango) llega por los avisos de parsearFecha; no hay período largo que controlar.
   motivosFormulario.push(...controlesPeriodo({ desde: principal.fechaDesde, hasta: principal.fechaHasta, hoy, largo: false }));

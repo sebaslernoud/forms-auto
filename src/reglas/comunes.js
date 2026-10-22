@@ -111,6 +111,25 @@ export function listaDias(fechas) {
   return `los días ${textos.slice(0, -1).join(', ')} y ${textos.at(-1)}`;
 }
 
+// Arma una fila 28 por tramo a partir de la fila de su renglón (ver separarExcedente).
+// Las filas a favor se terminan de completar con armarAFavor.
+export function filasPorTramos(filasBase, tramos, armarAFavor) {
+  return tramos.map((tramo) => {
+    const base = filasBase[tramo.indice];
+    const fila = {
+      ...base,
+      motivos: [...base.motivos],
+      fechaDesde: tramo.fecha,
+      fechaHasta: tramo.fecha,
+      horaDesde: tramo.horaDesde,
+      horaHasta: tramo.horaHasta,
+      fechaValidarFichadas: base.fechaValidarFichadas ? tramo.fecha : null,
+    };
+    if (tramo.aFavor) armarAFavor(fila);
+    return fila;
+  });
+}
+
 // Une partes no vacías con un separador.
 export function unirPartes(partes, separador = ' ') {
   return partes.filter((p) => p !== null && p !== undefined && String(p).trim() !== '').join(separador);

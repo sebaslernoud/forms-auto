@@ -43,6 +43,15 @@ export function duracionMinutos(desde, hasta) {
   return fin === inicio ? 0 : fin > inicio ? fin - inicio : fin + 1440 - inicio;
 }
 
+// Suma minutos a una hora "HH:MM". diasExtra indica cuántas veces se pasó la medianoche.
+export function sumarMinutos(hora, minutos) {
+  const total = minutosDeHora(hora) + minutos;
+  const enElDia = ((total % 1440) + 1440) % 1440;
+  const hh = String(Math.floor(enElDia / 60)).padStart(2, '0');
+  const mm = String(enElDia % 60).padStart(2, '0');
+  return { hora: `${hh}:${mm}`, diasExtra: Math.floor(total / 1440) };
+}
+
 // Minutos → texto legible para los motivos ("2 h 30 min", "45 min", "3 h").
 export function formatearDuracion(minutos) {
   const horas = Math.floor(minutos / 60);

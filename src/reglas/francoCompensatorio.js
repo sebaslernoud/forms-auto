@@ -10,17 +10,19 @@ import { MAX_RENGLONES_DEVOLUCION } from '../config.js';
 import { compararFechas, formatear } from '../util/fechas.js';
 import { duracionMinutos, formatearDuracion } from '../util/horas.js';
 import { MOTIVOS } from './motivos.js';
-import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFecha, leerHora, listaDias, personaPorRol, separarInconsistencias, unirPartes } from './comunes.js';
-import { controlFranco, controlesPeriodo } from './coherencia.js';
+import { agregarMotivos, asignarPersona, crearFila, filasPorTramos, finalizarFormulario, leerFecha, leerHora, listaDias, personaPorRol, separarInconsistencias, unirPartes } from './comunes.js';
+import { controlFranco, controlesPeriodo, separarExcedente } from './coherencia.js';
 
 // Horas del franco contra la suma de los días trabajados. Los avisos van solo a las filas 28.
+// Devuelve { motivos, franco, trabajado } (minutos; undefined si no se pudo calcular).
 function controlHorasFranco({ desdeFranco, hastaFranco, renglones }) {
   // Un renglón sin alguna hora ya va a Revisar por su cuenta; no se suma otro aviso.
-  if (renglones.some((r) => r.horaDesde === null || r.horaHasta === null)) return [];
-  if (!desdeFranco || !hastaFranco) return [MOTIVOS.noSePudoVerificarHorasFranco];
+  if (renglones.some((r) => r.horaDesde === null || r.horaHasta === null)) return { motivos: [] };
+  if (!desdeFranco || !hastaFranco) return { motivos: [MOTIVOS.noSePudoVerificarHorasFranco] };
   const franco = duracionMinutos(desdeFranco, hastaFranco);
   const trabajado = renglones.reduce((total, r) => total + duracionMinutos(r.horaDesde, r.horaHasta), 0);
-  return franco === trabajado ? [] : [MOTIVOS.c12Franco(formatearDuracion(franco), formatearDuracion(trabajado))];
+  const motivos = franco === trabajado ? [] : [MOTIVOS.c12Franco(formatearDuracion(franco), formatearDuracion(trabajado))];
+  return { motivos, franco, trabajado };
 }
 
 // Horario trabajado de un renglón, para la Observación de su fila 28.
@@ -66,7 +68,16 @@ export function reglaFrancoCompensatorio({ datos, pagina, hoy }) {
   const rangoFranco = hdFranco.hora || hhFranco.hora ? `${hdFranco.hora ?? '?'}-${hhFranco.hora ?? '?'} hs` : null;
 
   // Filas 28: una por cada día trabajado.
-  const filasTrabajo = [];
+  const observacionTrabajo = (fila) => unirPartes([
+    unirPartes([
+      'Devolución de horas por tareas adicionales',
+      fila.fechaDesde ? `el ${formatear(fila.fechaDesde)}` : null,
+      horarioTrabajado(fila.horaDesde, fila.horaHasta),
+    ]) + '.',
+    ausencia,
+    f.motivo,
+  ]);
+  let filasTrabajo = [];
   const horasRenglones = [];
   const ausencia = franco.fecha ? unirPartes(['No trabajó el', formatear(franco.fecha), rangoFranco]) + '.' : null;
   for (const renglon of renglones) {
@@ -92,17 +103,39 @@ export function reglaFrancoCompensatorio({ datos, pagina, hoy }) {
       else agregarMotivos(fila, MOTIVOS.completarFichadaFranco);
     }
 
-    const encabezado = unirPartes([
-      'Devolución de horas por tareas adicionales',
-      trabajada.fecha ? `el ${formatear(trabajada.fecha)}` : null,
-      horarioTrabajado(hd.hora, hh.hora),
-    ]) + '.';
-    fila.observaciones = unirPartes([encabezado, ausencia, f.motivo]);
+    fila.observaciones = observacionTrabajo(fila);
     filasTrabajo.push(fila);
     horasRenglones.push({ horaDesde: hd.hora, horaHasta: hh.hora });
   }
 
-  // Fila 38: día del franco, con la lista de días trabajados.
+  // Horas del franco contra lo trabajado. Solo se comparan si se sabe cuándo es el franco.
+  let motivosHoras = [];
+  if (franco.fecha && filasTrabajo.length > 0) {
+    const control = controlHorasFranco({ desdeFranco: hdFranco.hora, hastaFranco: hhFranco.hora, renglones: horasRenglones });
+    motivosHoras = control.motivos;
+    // Si trabajó de más, el excedente va a una 28 aparte, a Revisar; el resto cierra justo.
+    if (control.franco !== undefined && control.trabajado > control.franco) {
+      const separacion = separarExcedente({
+        renglones: filasTrabajo.map((t, indice) => ({ indice, fecha: t.fechaDesde, horaDesde: t.horaDesde, horaHasta: t.horaHasta })),
+        objetivoMin: control.franco,
+      });
+      if (separacion) {
+        const aFavor = formatearDuracion(separacion.minutosAFavor);
+        filasTrabajo = filasPorTramos(filasTrabajo, separacion.tramos, (fila) => {
+          fila.aFavor = true;
+          agregarMotivos(fila, MOTIVOS.horasAFavorFranco(aFavor));
+        });
+        for (const fila of filasTrabajo) {
+          fila.observaciones = fila.aFavor
+            ? `Horas a favor el ${formatear(fila.fechaDesde)} de ${fila.horaDesde} a ${fila.horaHasta} hs, excedente de lo trabajado para el franco del ${formatear(franco.fecha)}.`
+            : observacionTrabajo(fila);
+        }
+        motivosHoras = [];
+      }
+    }
+  }
+
+  // Fila 38: día del franco, con la lista de días trabajados (sin las horas a favor).
   if (franco.fecha) {
     esperados.push(38);
     const fila = crearFila({ pagina, orden: orden++, hoy });
@@ -113,7 +146,7 @@ export function reglaFrancoCompensatorio({ datos, pagina, hoy }) {
     fila.fechaDesde = franco.fecha;
     fila.fechaHasta = franco.fecha;
     agregarMotivos(fila, [...hdFranco.avisos, ...hhFranco.avisos]);
-    const dias = listaDias(filasTrabajo.map((t) => t.fechaDesde));
+    const dias = listaDias(filasTrabajo.filter((t) => !t.aFavor).map((t) => t.fechaDesde));
     fila.observaciones = unirPartes([
       unirPartes(['Franco compensatorio', rangoFranco]) + '.',
       dias ? `Compensa lo trabajado ${dias}.` : null,
@@ -129,11 +162,6 @@ export function reglaFrancoCompensatorio({ datos, pagina, hoy }) {
       fila.orden = orden++;
       filas.push(fila);
     }
-
-    // Las horas solo se comparan si se sabe cuándo es el franco.
-    const motivosHoras = franco.fecha
-      ? controlHorasFranco({ desdeFranco: hdFranco.hora, hastaFranco: hhFranco.hora, renglones: horasRenglones })
-      : [];
     // Las inconsistencias de la IA sobre las horas que no cierran van solo a las filas 28.
     const { datos: resto, separadas } = separarInconsistencias(datos, /horas?[\s\S]*(cierr|suma|coincid)|(cierr|suma|coincid)[\s\S]*horas?/i);
     datosFormulario = resto;
