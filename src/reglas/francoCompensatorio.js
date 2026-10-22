@@ -23,6 +23,14 @@ function controlHorasFranco({ desdeFranco, hastaFranco, renglones }) {
   return franco === trabajado ? [] : [MOTIVOS.c12Franco(formatearDuracion(franco), formatearDuracion(trabajado))];
 }
 
+// Horario trabajado de un renglón, para la Observación de su fila 28.
+function horarioTrabajado(desde, hasta) {
+  if (desde && hasta) return `de ${desde} a ${hasta} hs`;
+  if (desde) return `desde las ${desde} hs`;
+  if (hasta) return `hasta las ${hasta} hs`;
+  return null;
+}
+
 export function reglaFrancoCompensatorio({ datos, pagina, hoy }) {
   const f = datos.francoCompensatorio || {};
   const persona = personaPorRol(datos, 'titular');
@@ -84,7 +92,11 @@ export function reglaFrancoCompensatorio({ datos, pagina, hoy }) {
       else agregarMotivos(fila, MOTIVOS.completarFichadaFranco);
     }
 
-    const encabezado = trabajada.fecha ? `Devolución de horas por tareas adicionales el ${formatear(trabajada.fecha)}.` : 'Devolución de horas por tareas adicionales.';
+    const encabezado = unirPartes([
+      'Devolución de horas por tareas adicionales',
+      trabajada.fecha ? `el ${formatear(trabajada.fecha)}` : null,
+      horarioTrabajado(hd.hora, hh.hora),
+    ]) + '.';
     fila.observaciones = unirPartes([encabezado, ausencia, f.motivo]);
     filasTrabajo.push(fila);
     horasRenglones.push({ horaDesde: hd.hora, horaHasta: hh.hora });
