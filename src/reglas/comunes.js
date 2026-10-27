@@ -19,8 +19,10 @@ export function crearFila({ pagina, orden = 0, hoy }) {
     anioNovedad: hoy ? hoy.a : null,
     mesNovedad: hoy ? hoy.m : null,
     fechaValidarFichadas: null,
+    fechaNov28: null,
     horaDesde: null,
     horaHasta: null,
+    codigoFuturo: null,
     motivos: [],
   };
 }

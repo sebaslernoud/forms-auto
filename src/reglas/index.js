@@ -59,6 +59,7 @@ function filaParaPantalla(f, id) {
     fechaValidarFichadas: fecha(f.fechaValidarFichadas),
     horaDesde: f.horaDesde,
     horaHasta: f.horaHasta,
+    codigoFuturo: f.codigoFuturo,
     motivos: [...f.motivos],
     destino: f.motivos.length > 0 ? 'revisar' : 'carga',
   };

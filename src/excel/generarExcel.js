@@ -1,5 +1,6 @@
 // Excel de salida con las hojas "Carga" y "Revisar" (sección 14).
-// Se replica la plantilla Francos.xlsx sin la columna FechaNov28.
+// Se replica la plantilla Francos.xlsx. FechaNov28 va siempre vacía; CODIGOFUTURO lleva el
+// código en que se transforma el 41 cuando se entrega la documentación.
 import ExcelJS from 'exceljs';
 import { NOMBRE_HOJA_CARGA, NOMBRE_HOJA_REVISAR } from '../config.js';
 import { aDateUtc, partesNegocio } from '../util/fechas.js';
@@ -15,8 +16,10 @@ const COLUMNAS_CARGA = [
   { header: 'AnioNovedad', key: 'anioNovedad', width: 13, numFmt: '0', tipo: 'numero' },
   { header: 'mesNovedad', key: 'mesNovedad', width: 12, numFmt: '0', tipo: 'numero' },
   { header: 'FechaValidarFichadas', key: 'fechaValidarFichadas', width: 20, numFmt: 'dd/mm/yyyy', tipo: 'fecha' },
+  { header: 'FechaNov28', key: 'fechaNov28', width: 14, numFmt: 'dd/mm/yyyy', tipo: 'fecha' },
   { header: 'HORADESDE', key: 'horaDesde', width: 11, numFmt: 'hh:mm', tipo: 'hora' },
   { header: 'HORAHASTA', key: 'horaHasta', width: 11, numFmt: 'hh:mm', tipo: 'hora' },
+  { header: 'CODIGOFUTURO', key: 'codigoFuturo', width: 15, numFmt: '0', tipo: 'numero' },
 ];
 
 const COLUMNAS_REVISAR = [

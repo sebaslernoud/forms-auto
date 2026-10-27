@@ -44,8 +44,10 @@ function leerFila(entrada, indice) {
     anioNovedad: null,
     mesNovedad: null,
     fechaValidarFichadas: null,
+    fechaNov28: null,
     horaDesde: null,
     horaHasta: null,
+    codigoFuturo: null,
     motivos: [],
   };
 
@@ -55,6 +57,7 @@ function leerFila(entrada, indice) {
     ['cantidad', 1, 999, 'La cantidad tiene que ser un número entero entre 1 y 999'],
     ['anioNovedad', 2000, 2100, 'Año de novedad inválido'],
     ['mesNovedad', 1, 12, 'El mes de novedad tiene que estar entre 1 y 12'],
+    ['codigoFuturo', 1, 9999, 'El código futuro tiene que ser un número entero'],
   ];
   for (const [campo, minimo, maximo, mensaje] of numericos) {
     if (vacio(entrada[campo])) continue;

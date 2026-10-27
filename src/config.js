@@ -101,6 +101,24 @@ export const MAX_RENGLONES_DEVOLUCION = 4;
 
 // Topes legales de licencias especiales (ley nacional, sin convenios). Días corridos.
 // Los tipos que no figuran no tienen tope legal y no se controlan.
+// Código en que se transforma el 41 (ausencia con aviso) cuando se entrega la documentación.
+// Los tipos que no figuran (maternidad, excedencia) se completan a mano.
+export const CODIGO_FUTURO_LICENCIA = {
+  matrimonio: 4,
+  pre_matrimoniales: 39,
+  nacimiento_adopcion: 8,
+  casamiento_hijos: 5,
+  dador_sangre: 1,
+  mudanza: 13,
+  comparecencia_reparticiones_oficiales: 12,
+  examen: 7,
+  estudio: 18,
+  extraordinaria_sin_goce: 16,
+  congreso: 30,
+  jornada_capacitacion: 43,
+  festividad: 53,
+};
+
 export const TOPES_LEGALES_LICENCIA = {
   matrimonio: { dias: 10, norma: 'LCT art. 158' },
   nacimiento_adopcion: { dias: 3, norma: 'criterio de RR.HH.' },

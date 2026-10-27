@@ -23,6 +23,7 @@ export const MOTIVOS = {
   completarHoraHasta: 'Completar HORAHASTA a mano (depende del horario de la persona)',
 
   licenciaNoIdentificada: 'Tipo de licencia especial no identificado, confirmar',
+  completarCodigoFuturo: 'Sin código futuro para este tipo de licencia; completar CODIGOFUTURO a mano',
 
   // Controles de coherencia (regla 13.4.13)
   c1: (x, y) => `El formulario dice ${x} días pero el período son ${y} días corridos`,

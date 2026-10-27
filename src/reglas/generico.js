@@ -46,6 +46,8 @@ function filaGenerica({ datos, pagina, hoy, codigo, orden }) {
     agregarMotivos(fila, MOTIVOS.completarHoraHasta);
   }
 
+  if (codigo === 41) agregarMotivos(fila, MOTIVOS.completarCodigoFuturo);
+
   fila.observaciones = observacionesGenericas(datos);
   return fila;
 }

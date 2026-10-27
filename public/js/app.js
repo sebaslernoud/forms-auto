@@ -290,6 +290,7 @@ async function descargar() {
         observaciones: f.observaciones,
         anioNovedad: f.anioNovedad,
         mesNovedad: f.mesNovedad,
+        codigoFuturo: f.codigoFuturo,
         fechaValidarFichadas: f.fechaValidarFichadas,
         horaDesde: f.horaDesde,
         horaHasta: f.horaHasta,

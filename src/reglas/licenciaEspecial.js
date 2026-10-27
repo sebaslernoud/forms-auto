@@ -3,7 +3,7 @@ import { compararFechas, diasInclusivos, formatear, restarUnDia } from '../util/
 import { MOTIVOS } from './motivos.js';
 import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFechaPosterior, leerPeriodo, personaPorRol, separarInconsistencias } from './comunes.js';
 import { controlesPeriodo, controlTopeLegal } from './coherencia.js';
-import { TOPES_LEGALES_LICENCIA } from '../config.js';
+import { CODIGO_FUTURO_LICENCIA, TOPES_LEGALES_LICENCIA } from '../config.js';
 
 export const TIPOS_LICENCIA_LEGIBLES = {
   matrimonio: 'matrimonio',
@@ -14,7 +14,11 @@ export const TIPOS_LICENCIA_LEGIBLES = {
   mudanza: 'mudanza',
   comparecencia_reparticiones_oficiales: 'comparecencia ante reparticiones oficiales',
   examen: 'examen',
+  estudio: 'estudio',
   extraordinaria_sin_goce: 'extraordinaria sin goce de haberes',
+  congreso: 'congreso',
+  jornada_capacitacion: 'jornada de capacitación',
+  festividad: 'festividad',
   maternidad: 'maternidad',
   estado_excedencia: 'estado de excedencia',
 };
@@ -50,6 +54,10 @@ export function reglaLicenciaEspecial({ datos, pagina, hoy }) {
     fila.observaciones = l.motivoTexto ? `Licencia especial: ${l.motivoTexto}` : 'Licencia especial';
     agregarMotivos(fila, MOTIVOS.licenciaNoIdentificada);
   }
+
+  // CODIGOFUTURO: código en que se transforma el 41 al entregar la documentación.
+  fila.codigoFuturo = CODIGO_FUTURO_LICENCIA[l.tipoLicencia] ?? null;
+  if (fila.codigoFuturo === null) agregarMotivos(fila, MOTIVOS.completarCodigoFuturo);
 
   const cantidadEscrita = Number.isInteger(l.cantidadDiasNumero) ? l.cantidadDiasNumero : null;
   // En maternidad y excedencia el tope legal reemplaza al aviso de período largo (C9).

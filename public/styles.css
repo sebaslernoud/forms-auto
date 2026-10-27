@@ -206,6 +206,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--error); }
 .error-campo { color: var(--error); font-size: 0.8rem; }
 .ayuda-campo { color: var(--texto-suave); font-size: 0.8rem; text-align: right; }
+.ayuda-izquierda { text-align: left; }
 
 .zona-archivo {
   display: flex;

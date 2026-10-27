@@ -15,6 +15,7 @@ const campos = {
   observaciones: $('cObservaciones'),
   anioNovedad: $('cAnio'),
   mesNovedad: $('cMes'),
+  codigoFuturo: $('cCodigoFuturo'),
 };
 
 const dialogo = $('editor');
@@ -82,6 +83,7 @@ function leerFormulario() {
     observaciones: texto(campos.observaciones) || null,
     anioNovedad: numero(campos.anioNovedad),
     mesNovedad: numero(campos.mesNovedad),
+    codigoFuturo: numero(campos.codigoFuturo),
   };
 }
 
@@ -105,6 +107,7 @@ function validar(datos) {
   if (datos.concepto === 28 && datos.horaDesde === null) errores.push(['horaDesde', 'La devolución de horas (28) necesita la hora desde.']);
   if (datos.anioNovedad !== null && !entero(datos.anioNovedad, 2000, 2100)) errores.push(['anioNovedad', 'Año inválido.']);
   if (datos.mesNovedad !== null && !entero(datos.mesNovedad, 1, 12)) errores.push(['mesNovedad', 'El mes va de 1 a 12.']);
+  if (datos.codigoFuturo !== null && !entero(datos.codigoFuturo, 1, 9999)) errores.push(['codigoFuturo', 'El código futuro tiene que ser un número.']);
   if ((datos.observaciones || '').length > MAX_OBSERVACIONES) errores.push(['observaciones', `Máximo ${MAX_OBSERVACIONES} caracteres.`]);
   return errores;
 }
@@ -144,6 +147,7 @@ export function abrirEditor(fila, { alGuardar, alEliminar }) {
   campos.observaciones.value = fila.observaciones ?? '';
   campos.anioNovedad.value = fila.anioNovedad ?? '';
   campos.mesNovedad.value = fila.mesNovedad ?? '';
+  campos.codigoFuturo.value = fila.codigoFuturo ?? '';
   actualizarContador();
 
   dialogo.showModal();

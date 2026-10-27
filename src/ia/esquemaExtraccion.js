@@ -79,8 +79,8 @@ export const ESQUEMA_EXTRACCION = {
           type: 'string',
           enum: [
             'matrimonio', 'pre_matrimoniales', 'nacimiento_adopcion', 'casamiento_hijos', 'dador_sangre', 'mudanza',
-            'comparecencia_reparticiones_oficiales', 'examen', 'extraordinaria_sin_goce', 'maternidad', 'estado_excedencia',
-            'no_identificado',
+            'comparecencia_reparticiones_oficiales', 'examen', 'estudio', 'extraordinaria_sin_goce', 'congreso',
+            'jornada_capacitacion', 'festividad', 'maternidad', 'estado_excedencia', 'no_identificado',
           ],
         },
         fechaDesde: textoONulo,
