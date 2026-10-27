@@ -57,6 +57,7 @@ function filaParaPantalla(f, id) {
     anioNovedad: f.anioNovedad,
     mesNovedad: f.mesNovedad,
     fechaValidarFichadas: fecha(f.fechaValidarFichadas),
+    fechaNov28: fecha(f.fechaNov28),
     horaDesde: f.horaDesde,
     horaHasta: f.horaHasta,
     codigoFuturo: f.codigoFuturo,

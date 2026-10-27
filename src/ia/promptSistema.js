@@ -10,7 +10,7 @@ ${tablaCodigosParaPrompt()}
 CÓMO DEDUCIR EL CÓDIGO
 1. Buscá el nombre de la novedad en el título del formulario, en casilleros marcados o en el texto (por ejemplo "Solicitud de franco compensatorio", "Licencia especial", "Retirarme"). Transcribilo literal en novedad.nombreEscrito.
 2. Asociá ese nombre o el tipo de formulario con el código de la tabla por su significado, no solo por coincidencia exacta de palabras (por ejemplo, "salida anticipada" corresponde a 26 y "llegada tarde autorizada" corresponde a 42).
-3. Un mismo formulario puede generar varios códigos. Listalos todos en novedad.codigosDeducidos: un cambio de turno es [37, 83]; un retiro con compromiso de devolución de horas es [26, 28]; un ingreso con compromiso de devolución es [42, 28]. En el franco compensatorio: si están el día del franco y al menos un día trabajado es [38, 28]; si solo está el día del franco es [38]; si solo hay días trabajados es [28].
+3. Un mismo formulario puede generar varios códigos. Listalos todos en novedad.codigosDeducidos: un cambio de turno es [37] (una fila por persona; la fecha de devolución la ubica el sistema); un retiro con compromiso de devolución de horas es [26, 28]; un ingreso con compromiso de devolución es [42, 28]. En el franco compensatorio: si están el día del franco y al menos un día trabajado es [38, 28]; si solo está el día del franco es [38]; si solo hay días trabajados es [28].
 4. Un franco autorizado es SOLO [40]: no lleva 28 ni 38.
 5. Cualquier licencia especial es [41], aunque el motivo sea examen, mudanza, matrimonio, etc.
 6. Explicá en una frase breve en novedad.fundamento por qué elegiste ese código.

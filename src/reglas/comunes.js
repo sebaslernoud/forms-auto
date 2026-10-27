@@ -189,6 +189,8 @@ export function verificarObligatorios(fila) {
   // El 38 del franco ya no exige FechaValidarFichadas (la lleva su fila 28). El 38 genérico
   // la verifica en reglas/generico.js.
   if (fila.concepto === 28 && fila.horaDesde === null) agregarMotivos(fila, MOTIVOS.falta('HORADESDE'));
+  // El cambio de turno lleva en FechaNov28 el día en que se devuelve.
+  if (fila.concepto === 37 && !fila.fechaNov28) agregarMotivos(fila, MOTIVOS.falta('FechaNov28'));
 }
 
 // Cierra un formulario: obligatorios por fila, motivos del formulario, doble control,

@@ -12,6 +12,7 @@ const campos = {
   horaDesde: $('cHoraDesde'),
   horaHasta: $('cHoraHasta'),
   fechaValidarFichadas: $('cFechaValidar'),
+  fechaNov28: $('cFechaNov28'),
   observaciones: $('cObservaciones'),
   anioNovedad: $('cAnio'),
   mesNovedad: $('cMes'),
@@ -80,6 +81,7 @@ function leerFormulario() {
     horaDesde: opcional(campos.horaDesde, leerHora),
     horaHasta: opcional(campos.horaHasta, leerHora),
     fechaValidarFichadas: opcional(campos.fechaValidarFichadas, leerFecha),
+    fechaNov28: opcional(campos.fechaNov28, leerFecha),
     observaciones: texto(campos.observaciones) || null,
     anioNovedad: numero(campos.anioNovedad),
     mesNovedad: numero(campos.mesNovedad),
@@ -94,10 +96,11 @@ function validar(datos) {
   if (!entero(datos.legajo, 1, 99999999)) errores.push(['legajo', 'Ingresá el legajo (solo números).']);
   if (!entero(datos.cantidad, 1, 999)) errores.push(['cantidad', 'Ingresá una cantidad entre 1 y 999.']);
   if (datos.concepto === null) errores.push(['concepto', 'Elegí el código de la novedad.']);
-  for (const [campo, nombre] of [['fechaDesde', 'la fecha desde'], ['fechaHasta', 'la fecha hasta'], ['fechaValidarFichadas', 'la fecha']]) {
+  for (const [campo, nombre] of [['fechaDesde', 'la fecha desde'], ['fechaHasta', 'la fecha hasta'], ['fechaValidarFichadas', 'la fecha'], ['fechaNov28', 'la fecha']]) {
     if (datos[campo] === undefined) errores.push([campo, 'Fecha inválida o inexistente: escribila como dd/mm/aaaa.']);
-    else if (datos[campo] === null && campo !== 'fechaValidarFichadas') errores.push([campo, `Ingresá ${nombre} (dd/mm/aaaa).`]);
+    else if (datos[campo] === null && (campo === 'fechaDesde' || campo === 'fechaHasta')) errores.push([campo, `Ingresá ${nombre} (dd/mm/aaaa).`]);
   }
+  if (datos.concepto === 37 && datos.fechaNov28 === null) errores.push(['fechaNov28', 'El cambio de turno (37) necesita la fecha de devolución.']);
   for (const campo of ['horaDesde', 'horaHasta']) {
     if (datos[campo] === undefined) errores.push([campo, 'Hora inválida: escribila como HH:MM (24 horas).']);
   }
@@ -144,6 +147,7 @@ export function abrirEditor(fila, { alGuardar, alEliminar }) {
   campos.horaDesde.value = fila.horaDesde ?? '';
   campos.horaHasta.value = fila.horaHasta ?? '';
   campos.fechaValidarFichadas.value = fila.fechaValidarFichadas ?? '';
+  campos.fechaNov28.value = fila.fechaNov28 ?? '';
   campos.observaciones.value = fila.observaciones ?? '';
   campos.anioNovedad.value = fila.anioNovedad ?? '';
   campos.mesNovedad.value = fila.mesNovedad ?? '';

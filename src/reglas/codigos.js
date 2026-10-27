@@ -11,7 +11,6 @@ export const CODIGOS_NOVEDAD = [
   { codigo: 40, nombre: 'Franco autorizado' },
   { codigo: 41, nombre: 'Ausencia con aviso (se usa para TODAS las licencias especiales, sea cual sea el motivo)' },
   { codigo: 42, nombre: 'Ingreso después de hora autorizado' },
-  { codigo: 83, nombre: 'Devolución cambio de turno' },
 ];
 
 export const LISTA_CODIGOS = CODIGOS_NOVEDAD.map((c) => c.codigo);

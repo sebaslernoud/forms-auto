@@ -55,7 +55,7 @@ export const MOTIVOS = {
   modeloNoDisponible: 'El modelo de IA configurado no está disponible; revisar GEMINI_MODEL',
   formularioSinCompletar: 'Formulario sin completar',
   observacionesLargas: (n) => `Observaciones de ${n} caracteres: el máximo de GMS es 250, acortarlas a mano sin perder lo importante`,
-  grupoCambioTurno: 'Otra fila del mismo cambio de turno requiere revisión; se revisan las 4 juntas',
+  grupoCambioTurno: 'Otra fila del mismo cambio de turno requiere revisión; se revisan las 2 juntas',
 
   // Franco compensatorio (13.8)
   completarFichadaFranco: 'El día trabajado es futuro; completar a mano una fecha ya trabajada para validar las fichadas',

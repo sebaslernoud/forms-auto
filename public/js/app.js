@@ -292,6 +292,7 @@ async function descargar() {
         mesNovedad: f.mesNovedad,
         codigoFuturo: f.codigoFuturo,
         fechaValidarFichadas: f.fechaValidarFichadas,
+        fechaNov28: f.fechaNov28,
         horaDesde: f.horaDesde,
         horaHasta: f.horaHasta,
         motivos: f.motivos,

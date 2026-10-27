@@ -11,7 +11,7 @@ import { logger } from '../logger.js';
 const MAX_FILAS = 2000;
 const MAX_MOTIVOS = 30;
 const MAX_LARGO_MOTIVO = 500;
-const CAMPOS_FECHA = ['fechaDesde', 'fechaHasta', 'fechaValidarFichadas'];
+const CAMPOS_FECHA = ['fechaDesde', 'fechaHasta', 'fechaValidarFichadas', 'fechaNov28'];
 const CAMPOS_HORA = ['horaDesde', 'horaHasta'];
 
 const vacio = (v) => v === null || v === undefined || (typeof v === 'string' && v.trim() === '');

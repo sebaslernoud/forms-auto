@@ -1,15 +1,16 @@
-// Cambio de turno → códigos 37 y 83, 4 filas (sección 13.9).
+// Cambio de turno → 2 filas 37, una por persona (sección 13.9).
+// Cada persona tiene un 37 en el día que trabaja por la otra y, en FechaNov28, el día en que se
+// devuelve el cambio. Ej.: Juan trabaja el 28/10 y Cata el 29/10 → Juan: 37 el 28/10 con
+// FechaNov28 29/10; Cata: 37 el 29/10 con FechaNov28 28/10.
 import { normalizarLegajo } from '../util/legajo.js';
 import { MOTIVOS } from './motivos.js';
 import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFecha, leerFechaPosterior, listaDias, personaPorRol, separarInconsistencias } from './comunes.js';
 import { controlCambioTurno, controlMismaPersona } from './coherencia.js';
 
-// Cada fila cita la fecha de la otra fila de la misma persona: el 37 dice cuándo devuelve
-// y el 83 por qué día trabajado es. Con varias fechas (unificación entre páginas) va en plural.
-export function observacionCambio({ concepto, nombres, fechas = [] }) {
+// La Observación del 37 dice cuándo se devuelve el cambio (la fecha de FechaNov28).
+export function observacionCambio({ nombres, fechas = [] }) {
   const dias = listaDias(fechas);
-  if (concepto === 37) return dias ? `Cambio de turno ${nombres} y devuelve ${dias}` : `Cambio de turno ${nombres}`;
-  return dias ? `Devolución cambio de turno ${nombres}, por lo trabajado ${dias}.` : `Devolución cambio de turno ${nombres}`;
+  return dias ? `Cambio de turno ${nombres} y devuelve ${dias}` : `Cambio de turno ${nombres}`;
 }
 
 export function reglaCambioTurno({ datos, pagina, hoy }) {
@@ -21,30 +22,31 @@ export function reglaCambioTurno({ datos, pagina, hoy }) {
   const devolucion = leerFechaPosterior(ct.fechaDevolucion, cambio.fecha, hoy);
   const C = cambio.fecha;
   const D = devolucion.fecha;
+  // Cada fila usa las dos fechas, así que lleva los avisos de ambas.
+  const avisos = [...cambio.avisos, ...devolucion.avisos];
 
   const nombres = `${solicitante?.nombre ?? '(sin nombre)'} / ${aceptante?.nombre ?? '(sin nombre)'}`;
   const definicion = [
-    { persona: solicitante, rol: 'solicitante', concepto: 37, fecha: C, relacionada: D, avisos: cambio.avisos },
-    { persona: aceptante, rol: 'aceptante', concepto: 37, fecha: D, relacionada: C, avisos: devolucion.avisos },
-    { persona: solicitante, rol: 'solicitante', concepto: 83, fecha: D, relacionada: C, avisos: devolucion.avisos },
-    { persona: aceptante, rol: 'aceptante', concepto: 83, fecha: C, relacionada: D, avisos: cambio.avisos },
+    { persona: solicitante, rol: 'solicitante', fecha: C, devuelve: D },
+    { persona: aceptante, rol: 'aceptante', fecha: D, devuelve: C },
   ];
 
   const filas = definicion.map((d, orden) => {
     const fila = crearFila({ pagina, orden, hoy });
-    fila.concepto = d.concepto;
+    fila.concepto = 37;
     fila.cantidad = 1;
     if (d.persona) {
       asignarPersona(fila, d.persona);
     } else {
       agregarMotivos(fila, MOTIVOS.faltaIdentificar(d.rol));
     }
-    agregarMotivos(fila, d.avisos);
+    agregarMotivos(fila, avisos);
     fila.fechaDesde = d.fecha;
     fila.fechaHasta = d.fecha;
+    fila.fechaNov28 = d.devuelve;
     fila.nombresCambio = nombres;
-    fila.fechasRelacionadas = d.relacionada ? [d.relacionada] : [];
-    fila.observaciones = observacionCambio({ concepto: d.concepto, nombres, fechas: fila.fechasRelacionadas });
+    fila.fechasRelacionadas = d.devuelve ? [d.devuelve] : [];
+    fila.observaciones = observacionCambio({ nombres, fechas: fila.fechasRelacionadas });
     return fila;
   });
 
@@ -66,7 +68,7 @@ export function reglaCambioTurno({ datos, pagina, hoy }) {
 
   return finalizarFormulario(filas, datosFormulario, {
     motivosFormulario,
-    esperados: [37, 83],
+    esperados: [37],
     tipoLegible: 'cambio de turno',
     agrupar: true,
   });

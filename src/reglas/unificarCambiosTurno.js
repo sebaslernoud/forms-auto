@@ -1,15 +1,14 @@
 // Unificación de cambios de turno repetidos entre páginas (instructivo original de RR.HH.).
-// Si hay varios formularios de cambio de turno entre la misma pareja para el mismo día
-// (por ejemplo, porque cambian distintos bloques horarios), no se duplican las novedades:
-// las filas con la misma pareja, legajo, concepto y fecha se cargan una sola vez.
-// Con devoluciones en días distintos quedan 6 filas en lugar de 8; si también coinciden, 4.
+// Si el mismo cambio de turno aparece en varias páginas (por ejemplo, el formulario escaneado
+// dos veces), no se duplican las novedades: las filas con la misma pareja, legajo, concepto,
+// fecha y FechaNov28 se cargan una sola vez.
 import { compararFechas, formatear } from '../util/fechas.js';
 import { observacionCambio } from './cambioTurno.js';
 import { agregarMotivos, controlLargoObservaciones, normalizarObservaciones } from './comunes.js';
 import { MOTIVOS } from './motivos.js';
 
 function clave(fila) {
-  return [fila.parejaCambio, fila.legajo, fila.concepto, formatear(fila.fechaDesde)].join('|');
+  return [fila.parejaCambio, fila.legajo, fila.concepto, formatear(fila.fechaDesde), fila.fechaNov28 ? formatear(fila.fechaNov28) : ''].join('|');
 }
 
 // filas: todas las filas del lote, ordenadas por página y orden.
@@ -42,7 +41,7 @@ export function unificarCambiosTurno(filas) {
   const paginasEnRevision = new Set();
   for (const [fila, paginas] of unificadas) {
     fila.fechasRelacionadas.sort(compararFechas);
-    const base = observacionCambio({ concepto: fila.concepto, nombres: fila.nombresCambio, fechas: fila.fechasRelacionadas });
+    const base = observacionCambio({ nombres: fila.nombresCambio, fechas: fila.fechasRelacionadas });
     fila.observaciones = normalizarObservaciones(`${base} (unificado con pág. ${paginas.join(', ')})`);
     controlLargoObservaciones(fila);
     if (fila.motivos.length > 0) {

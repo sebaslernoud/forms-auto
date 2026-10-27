@@ -15,7 +15,8 @@ function horario(fila) {
 function celdaCodigo(fila, codigos) {
   if (fila.concepto === null || fila.concepto === undefined) return valor(null);
   const nombre = codigos.get(fila.concepto);
-  const futuro = fila.codigoFuturo !== null && fila.codigoFuturo !== undefined ? `Código futuro: ${fila.codigoFuturo}` : null;
+  const futuro = fila.codigoFuturo !== null && fila.codigoFuturo !== undefined ? `Código futuro: ${fila.codigoFuturo}`
+    : fila.fechaNov28 ? `Devuelve: ${fila.fechaNov28}` : null;
   return h('span', { class: 'codigo' },
     h('span', { class: 'codigo-numero' }, String(fila.concepto)),
     nombre ? h('span', { class: 'codigo-nombre' }, nombreCorto(nombre)) : null,
