@@ -6,7 +6,7 @@ import { formatear } from '../util/fechas.js';
 import { normalizarLegajo } from '../util/legajo.js';
 import { MOTIVOS } from './motivos.js';
 import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFecha, leerFechaPosterior, personaPorRol, separarInconsistencias, unirPartes } from './comunes.js';
-import { controlCambioTurno, controlMismaPersona } from './coherencia.js';
+import { controlMismaPersona } from './coherencia.js';
 
 // Observación del 37: primero la persona de la fila y después la otra, con sus dos fechas.
 // Ej.: "FRANCO PAEZ x FRANCO RODRIGUEZ - Día del Franco: 19/10/2026 - Día de devolución: 23/10/2026".
@@ -62,13 +62,10 @@ export function reglaCambioTurno({ datos, pagina, hoy }) {
     for (const fila of filas) fila.parejaCambio = `${legajoSol}/${legajoAcep}`;
   }
 
-  const motivosFormulario = [
-    ...controlCambioTurno({ fechaCambio: C, fechaDevolucion: D }),
-    ...controlMismaPersona(solicitante, aceptante),
-  ];
+  const motivosFormulario = controlMismaPersona(solicitante, aceptante);
 
-  // Devolver el cambio por adelantado está permitido: se descartan los avisos de la IA que lo marquen.
-  const { datos: datosFormulario } = separarInconsistencias(datos, /devoluci[\s\S]*(anterior|antes)|(anterior|antes)[\s\S]*devoluci/i);
+  // Devolver el cambio por adelantado o el mismo día está permitido: se descartan los avisos de la IA que lo marquen.
+  const { datos: datosFormulario } = separarInconsistencias(datos, /devoluci[\s\S]*(anterior|antes|mismo d[ií]a)|(anterior|antes|mismo d[ií]a)[\s\S]*devoluci/i);
 
   return finalizarFormulario(filas, datosFormulario, {
     motivosFormulario,

@@ -109,15 +109,6 @@ export function controlFranco({ fechaTrabajada, fechaFranco }) {
   return compararFechas(fechaFranco, fechaTrabajada) === 0 ? [MOTIVOS.c6(formatear(fechaFranco))] : [];
 }
 
-// C7: devolución del cambio de turno el mismo día que el cambio.
-// Una devolución anterior al cambio está permitida (se puede devolver por adelantado).
-export function controlCambioTurno({ fechaCambio, fechaDevolucion }) {
-  if (!fechaCambio || !fechaDevolucion) return [];
-  return compararFechas(fechaDevolucion, fechaCambio) === 0
-    ? [MOTIVOS.c7(formatear(fechaDevolucion))]
-    : [];
-}
-
 function normalizarNombre(nombre) {
   if (!nombre) return '';
   return nombre

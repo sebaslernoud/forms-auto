@@ -31,7 +31,6 @@ Además de transcribir, revisá si el formulario tiene sentido en su conjunto. A
 - La cantidad de días escrita no coincide con el período escrito (por ejemplo, dice 28 días pero va del 22/12 al 11/01).
 - La cantidad en letras no coincide con la cantidad en números (por ejemplo, "veinte (28)").
 - Un día de la semana escrito no corresponde a la fecha (por ejemplo, "lunes 15/09/2026" cuando el 15/09/2026 es martes).
-- En un cambio de turno, la fecha de devolución es el mismo día que la fecha del cambio.
 - El franco compensatorio y el día trabajado son el mismo día.
 - En un cambio de turno, las dos personas tienen el mismo nombre o el mismo legajo.
 - El motivo escrito contradice el tipo de formulario o el casillero marcado.
@@ -39,6 +38,7 @@ Además de transcribir, revisá si el formulario tiene sentido en su conjunto. A
 No corrijas la inconsistencia: transcribí los datos tal como están y describila. Si no encontrás ninguna, devolvé la lista vacía.
 NO reportes como inconsistencia:
 - Que la fecha de devolución de horas sea anterior a la del retiro o del ingreso: el sistema ya lo controla por su cuenta.
+- En un cambio de turno, que la fecha de devolución sea el mismo día que la fecha del cambio, o anterior a ella: las dos cosas son válidas.
 - Que las horas del franco compensatorio no cierren con la suma de las horas trabajadas: el sistema también lo calcula solo.
 - Que las horas de devolución no cierren con el tiempo que la persona adeuda: el sistema lo calcula solo a partir del horario laboral. Vos solo transcribí las horas tal como están escritas.
 - Que la devolución de un cambio de turno sea anterior al cambio: está permitido devolverlo por adelantado.
