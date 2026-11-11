@@ -9,12 +9,12 @@ import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFec
 import { controlMismaPersona } from './coherencia.js';
 
 // Observación del 37: primero la persona de la fila y después la otra, con sus dos fechas.
-// Ej.: "FRANCO PAEZ x FRANCO RODRIGUEZ - Día del Franco: 19/10/2026 - Día de devolución: 23/10/2026".
+// Ej.: "FRANCO PAEZ x FRANCO RODRIGUEZ - Día del Cambio: 19/10/2026 - Día de devolución: 23/10/2026".
 // Si falta una fecha, se omite ese tramo.
-export function observacionCambio({ propio, otro, diaFranco, diaDevolucion }) {
+export function observacionCambio({ propio, otro, diaCambio, diaDevolucion }) {
   return unirPartes([
     `${propio ?? '(sin nombre)'} x ${otro ?? '(sin nombre)'}`,
-    diaFranco ? `Día del Franco: ${formatear(diaFranco)}` : null,
+    diaCambio ? `Día del Cambio: ${formatear(diaCambio)}` : null,
     diaDevolucion ? `Día de devolución: ${formatear(diaDevolucion)}` : null,
   ], ' - ');
 }
@@ -49,7 +49,7 @@ export function reglaCambioTurno({ datos, pagina, hoy }) {
     fila.fechaDesde = d.fecha;
     fila.fechaHasta = d.fecha;
     fila.fechaNov28 = d.devuelve;
-    fila.observacionBase = observacionCambio({ propio: d.persona?.nombre, otro: d.otra?.nombre, diaFranco: d.fecha, diaDevolucion: d.devuelve });
+    fila.observacionBase = observacionCambio({ propio: d.persona?.nombre, otro: d.otra?.nombre, diaCambio: d.fecha, diaDevolucion: d.devuelve });
     fila.observaciones = fila.observacionBase;
     return fila;
   });
