@@ -1,6 +1,7 @@
 // Excel de salida con las hojas "Carga" y "Revisar" (sección 14).
 // Se replica la plantilla Francos.xlsx. FechaNov28 va siempre vacía; CODIGOFUTURO lleva el
-// código en que se transforma el 41 cuando se entrega la documentación.
+// código en que se transforma el 41 cuando se entrega la documentación. CODIGOMOTIVOHE,
+// LEGAJOCOBERTURA y CANTIDADHE están en la plantilla para uso futuro: por ahora van vacías.
 import ExcelJS from 'exceljs';
 import { NOMBRE_HOJA_CARGA, NOMBRE_HOJA_REVISAR } from '../config.js';
 import { aDateUtc, partesNegocio } from '../util/fechas.js';
@@ -20,6 +21,9 @@ const COLUMNAS_CARGA = [
   { header: 'HORADESDE', key: 'horaDesde', width: 11, numFmt: 'hh:mm', tipo: 'hora' },
   { header: 'HORAHASTA', key: 'horaHasta', width: 11, numFmt: 'hh:mm', tipo: 'hora' },
   { header: 'CODIGOFUTURO', key: 'codigoFuturo', width: 15, numFmt: '0', tipo: 'numero' },
+  { header: 'CODIGOMOTIVOHE', key: 'codigoMotivoHe', width: 16, numFmt: '0', tipo: 'numero' },
+  { header: 'LEGAJOCOBERTURA', key: 'legajoCobertura', width: 17, numFmt: '0', tipo: 'numero' },
+  { header: 'CANTIDADHE', key: 'cantidadHe', width: 12, numFmt: '0', tipo: 'numero' },
 ];
 
 const COLUMNAS_REVISAR = [
