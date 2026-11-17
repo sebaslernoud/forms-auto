@@ -85,6 +85,7 @@ Otros documentos, en `docs/`. Esa carpeta está en `.gitignore`: **no se sube a 
   - Franco compensatorio (38 y una 28 por día trabajado, hasta 4).
   - Franco autorizado (40).
   - Cambio de turno: dos filas 37, con la devolución en FechaNov28 y la Observación "A x B - Día del Cambio: … - Día de devolución: …". La devolución puede ser anterior al cambio o el mismo día.
+  - Cambio de horario (22): formulario de cambio de turno con una sola persona. Una fila 22 el día del cambio, con la Observación "Cambio de horario el dd/mm/aaaa."; si trae una devolución en otra fecha, va a Revisar.
   - Los demás tipos se procesan con una regla genérica.
 - **Excel de 16 columnas**, igual a la plantilla de carga masiva de GMS: Legajo, Concepto, Cantidad, FechaDesde, FechaHasta, Observaciones, AnioNovedad, mesNovedad, FechaValidarFichadas, FechaNov28, HORADESDE, HORAHASTA, CODIGOFUTURO, CODIGOMOTIVOHE, LEGAJOCOBERTURA y CANTIDADHE. Las tres últimas están reservadas para uso futuro y van vacías.
 - **Revisión en pantalla:** al terminar se ven todas las filas en tres pestañas ("Para revisar", "Listas" y "Todas"). Cada fila a revisar muestra sus motivos y se corrige en un panel lateral; al guardar pasa a "Listas". También se pueden editar las filas listas o eliminar filas.

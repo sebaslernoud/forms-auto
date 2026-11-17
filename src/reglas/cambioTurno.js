@@ -2,7 +2,9 @@
 // Cada persona tiene un 37 en el día que trabaja por la otra y, en FechaNov28, el día en que se
 // devuelve el cambio. Ej.: Juan trabaja el 28/10 y Cata el 29/10 → Juan: 37 el 28/10 con
 // FechaNov28 29/10; Cata: 37 el 29/10 con FechaNov28 28/10.
-import { formatear } from '../util/fechas.js';
+// Si el formulario tiene una sola persona (la otra sin nombre ni legajo), es un cambio de
+// horario → una fila 22 el día del cambio.
+import { compararFechas, formatear } from '../util/fechas.js';
 import { normalizarLegajo } from '../util/legajo.js';
 import { MOTIVOS } from './motivos.js';
 import { agregarMotivos, asignarPersona, crearFila, finalizarFormulario, leerFecha, leerFechaPosterior, personaPorRol, separarInconsistencias, unirPartes } from './comunes.js';
@@ -19,10 +21,49 @@ export function observacionCambio({ propio, otro, diaCambio, diaDevolucion }) {
   ], ' - ');
 }
 
+// Una persona cuenta si tiene nombre o legajo escrito.
+function tieneDatos(persona) {
+  if (!persona) return false;
+  return [persona.nombre, persona.legajoTexto].some((v) => v !== null && v !== undefined && String(v).trim() !== '');
+}
+
+// Cambio de horario (22): una fila para la única persona del formulario, el día del cambio.
+// Casi siempre es en el mismo día; una fecha de devolución distinta va a Revisar.
+function reglaCambioHorario({ datos, pagina, hoy, persona }) {
+  const ct = datos.cambioTurno || {};
+  const fila = crearFila({ pagina, hoy });
+  fila.concepto = 22;
+  fila.cantidad = 1;
+  asignarPersona(fila, persona);
+
+  const cambio = leerFecha(ct.fechaCambio, hoy);
+  const devolucion = leerFecha(ct.fechaDevolucion, hoy);
+  agregarMotivos(fila, cambio.avisos);
+  fila.fechaDesde = cambio.fecha;
+  fila.fechaHasta = cambio.fecha;
+  fila.observaciones = cambio.fecha ? `Cambio de horario el ${formatear(cambio.fecha)}.` : 'Cambio de horario.';
+  if (cambio.fecha && devolucion.fecha && compararFechas(devolucion.fecha, cambio.fecha) !== 0) {
+    agregarMotivos(fila, MOTIVOS.cambioHorarioFechasDistintas(formatear(cambio.fecha), formatear(devolucion.fecha)));
+  }
+
+  // Que falte el compañero es lo esperado en un cambio de horario: se descartan esos avisos de la IA.
+  const { datos: resto } = separarInconsistencias(datos, /acept|compa[ñn]er|segunda persona|otra persona|una sola persona/i, { incluirDudas: true });
+  // La IA puede deducir 37 porque el formulario es de cambio de turno; la regla decide el 22.
+  const deducidos = (resto.novedad?.codigosDeducidos || []).map((c) => (c === 37 ? 22 : c));
+  const datosFormulario = { ...resto, novedad: resto.novedad ? { ...resto.novedad, codigosDeducidos: deducidos } : resto.novedad };
+
+  return finalizarFormulario([fila], datosFormulario, { esperados: [22], tipoLegible: 'cambio de horario' });
+}
+
 export function reglaCambioTurno({ datos, pagina, hoy }) {
   const ct = datos.cambioTurno || {};
   const solicitante = personaPorRol(datos, 'solicitante');
   const aceptante = personaPorRol(datos, 'aceptante');
+
+  // Una sola persona con datos: cambio de horario.
+  if (tieneDatos(solicitante) !== tieneDatos(aceptante)) {
+    return reglaCambioHorario({ datos, pagina, hoy, persona: tieneDatos(solicitante) ? solicitante : aceptante });
+  }
 
   const cambio = leerFecha(ct.fechaCambio, hoy);
   const devolucion = leerFechaPosterior(ct.fechaDevolucion, cambio.fecha, hoy);

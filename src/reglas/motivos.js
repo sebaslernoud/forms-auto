@@ -10,6 +10,8 @@ export const MOTIVOS = {
   falta: (campo) => `Falta ${campo}`,
   faltaLegajo: 'Falta el legajo',
   faltaIdentificar: (rol) => `Falta identificar a ${rol}`,
+  cambioHorarioFechasDistintas: (c, d) =>
+    `Cambio de horario con fecha de devolución (${d}) distinta del día del cambio (${c}): confirmar si es un cambio de horario o un cambio de turno sin el compañero`,
 
   discrepanciaCodigo: (codigosIa, nombreEscrito, tipo, codigosReglas) =>
     `La IA dedujo el código ${codigosIa} ("${nombreEscrito ?? ''}") pero el formulario se leyó como ${tipo} (código ${codigosReglas}); confirmar`,

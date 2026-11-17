@@ -4,6 +4,7 @@
 
 export const CODIGOS_NOVEDAD = [
   { codigo: 2, nombre: 'Licencia por vacaciones' },
+  { codigo: 22, nombre: 'Cambio de horario' },
   { codigo: 26, nombre: 'Retiro antes de hora autorizado' },
   { codigo: 28, nombre: 'Devolución de horas' },
   { codigo: 37, nombre: 'Cambio de turno' },
