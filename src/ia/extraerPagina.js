@@ -16,11 +16,20 @@ export const MENSAJES_ERROR_IA = {
   CUOTA_DIARIA_AGOTADA: 'Se agotó la cuota diaria de Gemini; probá mañana o revisá los límites del proyecto.',
   CLAVE_API_INVALIDA: 'La clave de la API de Gemini no es válida; revisar GEMINI_API_KEY.',
   ACCESO_IA_DENEGADO: 'El servicio no tiene permiso para usar Gemini; revisar la clave o la cuenta de servicio.',
+  FACTURACION_IA:
+    'Gemini rechazó el pedido por un problema de facturación (saldo, medio de pago o tope de gasto). Avisá a quien administra la cuenta de Google; cuando se regularice, volvé a procesar el PDF.',
   SOLICITUD_RECHAZADA: 'Gemini rechazó la solicitud; revisar la configuración del modelo.',
 };
 
 // Errores que afectan a todo el lote: las páginas pendientes no vuelven a llamar a Gemini.
-const ERRORES_DE_LOTE = new Set(['MODELO_NO_DISPONIBLE', 'CUOTA_DIARIA_AGOTADA', 'CLAVE_API_INVALIDA', 'ACCESO_IA_DENEGADO']);
+// Son también los que disparan la alerta por correo (ver docs, alerta de Cloud Monitoring).
+export const ERRORES_DE_LOTE = new Set([
+  'MODELO_NO_DISPONIBLE',
+  'CUOTA_DIARIA_AGOTADA',
+  'CLAVE_API_INVALIDA',
+  'ACCESO_IA_DENEGADO',
+  'FACTURACION_IA',
+]);
 
 export class CanceladoError extends Error {
   constructor() {
@@ -88,11 +97,24 @@ function segundosDeRetryDelay(detalles) {
   return coincidencia ? Number(coincidencia[1]) : null;
 }
 
+// Motivo técnico que informa Google (status y reason de ErrorInfo, por ejemplo FAILED_PRECONDITION
+// y BILLING_DISABLED). Son códigos fijos, sin datos del formulario: se pueden registrar.
+export function motivoGoogle(error) {
+  if (!(error instanceof ApiError)) return { motivoGoogle: null, razonGoogle: null };
+  const { cuerpo } = detalleError(error);
+  const info = (cuerpo?.details || []).find((d) => String(d['@type'] || '').includes('ErrorInfo'));
+  return { motivoGoogle: cuerpo?.status ?? null, razonGoogle: info?.reason ?? null };
+}
+
 // Clasifica un error de la llamada. Devuelve { transitorio, codigo, esperaMs? }.
 export function clasificarError(error) {
   if (error instanceof ApiError) {
     const { texto, cuerpo } = detalleError(error);
     const status = error.status;
+    // 402 (o un 400/403 que habla de facturación): saldo agotado, cobro rechazado o tope de gasto.
+    if (status === 402 || ((status === 400 || status === 403) && /billing|payment|prepa(y|id)|credit/i.test(texto))) {
+      return { transitorio: false, codigo: 'FACTURACION_IA' };
+    }
     if (status === 429) {
       const cuotaDiaria = /PerDay|per day|daily/i.test(texto);
       if (cuotaDiaria) return { transitorio: false, codigo: 'CUOTA_DIARIA_AGOTADA' };
@@ -137,6 +159,19 @@ function construirSolicitud({ bufferPagina, numeroPagina, nombreArchivo, signal 
   };
 }
 
+// Tokens consumidos, según usageMetadata de Gemini. Se registran para medir el gasto real.
+export function usoVacio() {
+  return { tokensEntrada: 0, tokensSalida: 0, tokensRazonamiento: 0 };
+}
+
+export function sumarUso(acumulado, usageMetadata) {
+  if (!usageMetadata) return acumulado;
+  acumulado.tokensEntrada += usageMetadata.promptTokenCount ?? 0;
+  acumulado.tokensSalida += usageMetadata.candidatesTokenCount ?? 0;
+  acumulado.tokensRazonamiento += usageMetadata.thoughtsTokenCount ?? 0;
+  return acumulado;
+}
+
 // Interpreta y valida la respuesta. Devuelve los datos o null si es inválida.
 function interpretarRespuesta(respuesta) {
   const candidato = respuesta?.candidates?.[0];
@@ -160,23 +195,26 @@ export async function extraerPagina({ bufferPagina, numeroPagina, nombreArchivo,
   let reintentos = 0;
   let respuestasInvalidas = 0;
   let intentosTransitorios = 0;
+  // Tokens de todas las respuestas de esta página, incluidas las inválidas (también se cobran).
+  const uso = usoVacio();
 
   for (;;) {
     if (signal?.aborted) throw new CanceladoError();
-    if (estadoLote.errorFatal) return { ok: false, error: estadoLote.errorFatal };
+    if (estadoLote.errorFatal) return { ok: false, error: estadoLote.errorFatal, uso };
 
     await esperarTurno(signal);
     try {
       const respuesta = await ai.models.generateContent(construirSolicitud({ bufferPagina, numeroPagina, nombreArchivo, signal }));
+      sumarUso(uso, respuesta?.usageMetadata);
       const datos = interpretarRespuesta(respuesta);
       if (datos) {
-        logger.info('Página procesada', { requestId, pagina: numeroPagina, duracionMs: Date.now() - inicio, reintentos });
-        return { ok: true, datos };
+        logger.info('Página procesada', { requestId, pagina: numeroPagina, duracionMs: Date.now() - inicio, reintentos, ...uso });
+        return { ok: true, datos, uso };
       }
       respuestasInvalidas++;
       if (respuestasInvalidas >= 2) {
-        logger.warn('Respuesta inválida de Gemini', { requestId, pagina: numeroPagina, codigo: 'RESPUESTA_INVALIDA' });
-        return { ok: false, error: 'RESPUESTA_INVALIDA' };
+        logger.warn('Respuesta inválida de Gemini', { requestId, pagina: numeroPagina, codigo: 'RESPUESTA_INVALIDA', ...uso });
+        return { ok: false, error: 'RESPUESTA_INVALIDA', uso };
       }
       reintentos++;
     } catch (error) {
@@ -189,10 +227,11 @@ export async function extraerPagina({ bufferPagina, numeroPagina, nombreArchivo,
           pagina: numeroPagina,
           codigo,
           status: error?.status ?? null,
+          ...motivoGoogle(error),
           modelo: config.geminiModel,
         });
         if (ERRORES_DE_LOTE.has(codigo)) estadoLote.errorFatal = codigo;
-        return { ok: false, error: codigo };
+        return { ok: false, error: codigo, uso };
       }
       reintentos++;
       const espera = esperaMs ?? 2000 * 2 ** (intentosTransitorios - 1) + Math.floor(Math.random() * 1000);
