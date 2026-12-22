@@ -1,6 +1,7 @@
 // Log estructurado: una línea JSON por evento a stdout, que Cloud Logging interpreta automáticamente.
-// NUNCA registrar datos personales: nombres, legajos, fechas de formularios, motivos,
-// dudas, Observaciones, respuestas de Gemini ni el nombre del archivo PDF.
+// NUNCA registrar datos personales: nombres, legajos, fechas de formularios, el texto de los
+// motivos, dudas, Observaciones, respuestas de Gemini ni el nombre del archivo PDF.
+// De los motivos de revisión solo se registra su tipo (reglas/motivos.js, tipoDeMotivo).
 
 function escribir(severity, message, campos = {}) {
   const linea = { severity, message, time: new Date().toISOString(), ...campos };

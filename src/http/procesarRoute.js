@@ -6,8 +6,9 @@ import pLimit from 'p-limit';
 import { config } from '../config.js';
 import { logger } from '../logger.js';
 import { abrirPdf, PdfIlegibleError, separarPaginas } from '../pdf/separarPaginas.js';
-import { CanceladoError, extraerPagina, MENSAJES_ERROR_IA } from '../ia/extraerPagina.js';
+import { CanceladoError, extraerPagina, MENSAJES_ERROR_IA, sumarUso, usoVacio } from '../ia/extraerPagina.js';
 import { aplicarReglas } from '../reglas/index.js';
+import { resumenRevision } from '../reglas/motivos.js';
 import { generarExcel, nombreArchivoExcel } from '../excel/generarExcel.js';
 import { errorJson } from './acceso.js';
 import { crearEmisorNdjson } from './ndjson.js';
@@ -123,13 +124,24 @@ export async function procesarPdf(req, res) {
       )
     );
 
+    // Tokens de todo el PDF, en el mismo formato que usageMetadata (para medir el gasto real).
+    const uso = usoVacio();
+    for (const { resultado } of resultados) {
+      if (!resultado.uso) continue;
+      sumarUso(uso, {
+        promptTokenCount: resultado.uso.tokensEntrada,
+        candidatesTokenCount: resultado.uso.tokensSalida,
+        thoughtsTokenCount: resultado.uso.tokensRazonamiento,
+      });
+    }
+
     // Si todas las páginas enviadas a la IA fallaron con el mismo error no transitorio, es un error fatal.
     const enviadas = resultados.filter((r, i) => !paginas[i].probablementeEnBlanco);
     const errores = new Set(enviadas.map((r) => (r.resultado.ok ? null : r.resultado.error)));
     if (enviadas.length > 0 && errores.size === 1) {
       const [codigo] = errores;
       if (codigo && MENSAJES_ERROR_IA[codigo]) {
-        logger.error('Todas las páginas fallaron', { requestId, codigo, modelo: config.geminiModel });
+        logger.error('Todas las páginas fallaron', { requestId, codigo, modelo: config.geminiModel, ...uso });
         emisor.enviar({ tipo: 'error', codigo, mensaje: MENSAJES_ERROR_IA[codigo] });
         return emisor.terminar();
       }
@@ -152,6 +164,9 @@ export async function procesarPdf(req, res) {
       paginasConError: resumen.paginasConError,
       filasCarga: resumen.filasCarga,
       filasRevisar: resumen.filasRevisar,
+      // Solo tipos de motivo y cantidades: nunca el texto de los motivos (ver reglas/motivos.js).
+      ...resumenRevision(revisar),
+      ...uso,
       duracionMs: Date.now() - inicio,
       modelo: config.geminiModel,
     });
